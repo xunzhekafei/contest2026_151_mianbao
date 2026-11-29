@@ -78,5 +78,129 @@
         "sha256": "d51da6e6f50048e1292e816f6de8e37cedc40297aa2247f9b26c2c767c2004bd"
       }
     ]
+  },
+  "midterm_2026_11_29": {
+    "generated_at": "2026-11-29T21:30:00+08:00",
+    "firmware_image": {
+      "name": "rtos_nuttx_r528s3-velaevb1_uart0_256Mnand.img",
+      "bytes": 40115200,
+      "sha256": "d76e25972eb84d19ac18fa08badac93cc6820301c085ab3360efa3cebf5b5f65"
+    },
+    "automated_tests": {
+      "full_environment": {
+        "log": "automated_tests_2026-11-29.log",
+        "bytes": 96127,
+        "files": 23,
+        "cases": 442,
+        "failures": 0,
+        "exit_code": 0,
+        "sha256": "7ff1afbf5b5504730a3aac4f9ce1e5ea0f70d32b63d421d4ab8625ca0d608bfd"
+      },
+      "without_third_party_dependencies": {
+        "log": "automated_tests_nodeps_2026-11-29.log",
+        "bytes": 38465,
+        "files": 16,
+        "cases": 291,
+        "skipped_files": 7,
+        "failures": 0,
+        "exit_code": 0,
+        "sha256": "6f0ef395a571434699f56c6e62ad511b42356c40b54566acb6fa8bdc412c66f4"
+      }
+    },
+    "serial_evidence": [
+      {
+        "name": "serial_boot_1500000_2026-11-29.log",
+        "bytes": 32750,
+        "sha256": "f975d454a6781ab24aafcd430d803533e6e81e48bd06afbe57f422cb1a45dd3c"
+      },
+      {
+        "name": "board_interview_5rounds_2026-11-29.log",
+        "bytes": 43204,
+        "sha256": "11232a1956a3d0412977dd5258efab926f253797ae0d5e23880f2d2489924246"
+      },
+      {
+        "name": "board_interview_5rounds_2026-11-29.metrics.csv",
+        "bytes": 425,
+        "sha256": "0e8b2e9bacec8cfe11c45dc26d1c4d54eaf5f3be8d6352014de631e6fedbc2a6"
+      }
+    ],
+    "sessions": [
+      {
+        "kind": "human",
+        "session_id": "fcbd5699-8646-4ff8-9ffe-52bae37ec38a",
+        "question_count": 6,
+        "score_total": 30,
+        "exports": [
+          {
+            "name": "human_5round_2026-11-29.md",
+            "bytes": 9004,
+            "sha256": "e92fe006dc88b6f370b90ceff5465429794f7b05c639a7fcba966a11ac5aae07"
+          },
+          {
+            "name": "human_5round_2026-11-29.json",
+            "bytes": 15242,
+            "sha256": "dd6b53f01fbb69be47bb2a57f775b1fd2fc0c94d53a3beff02ac0b52758f4516"
+          },
+          {
+            "name": "human_5round_2026-11-29.pdf",
+            "bytes": 222242,
+            "sha256": "b9c06d18eae838b6120bf08067c8651b3e5614bda0b4a948f5b62090da2ee73c"
+          }
+        ]
+      },
+      {
+        "kind": "ai_proxy_stress_test",
+        "session_id": "d2ea1f6f-a079-4e8d-aac0-59967f7f2d2b",
+        "question_count": 6,
+        "score_total": 30,
+        "is_human_performance": false,
+        "exports": [
+          {
+            "name": "ai_proxy_5round_2026-11-29.md",
+            "bytes": 8225,
+            "sha256": "0516de6a52ea48ff7182676e905f96eebc55960ccfd0787a005df1e6df012f41"
+          },
+          {
+            "name": "ai_proxy_5round_2026-11-29.json",
+            "bytes": 13702,
+            "sha256": "956b80b7d2dceedef235cc0af7cab519703f4f00a555d277ae8dc66a264d1d29"
+          },
+          {
+            "name": "ai_proxy_5round_2026-11-29.pdf",
+            "bytes": 208705,
+            "sha256": "0b02931080ba324f6ec62c4b9d2310bb21df2966ae249d0dd36a3758aa79ec46"
+          }
+        ]
+      }
+    ],
+    "visual_evidence": [
+      {
+        "name": "human_web_report_2026-11-29.png",
+        "bytes": 265035,
+        "sha256": "9c7b9ab29b67fd01e850babf1f20095fe49295194134236f9ef0bcca1e2dff93"
+      },
+      {
+        "name": "ai_proxy_web_conversation_2026-11-29.png",
+        "bytes": 230252,
+        "sha256": "2a5eb8faa0de8afea0f229cee3bd0b6ec95821c0b102c456547bbbd871b184f6"
+      },
+      {
+        "name": "history_web_2026-11-29.png",
+        "bytes": 170545,
+        "sha256": "79fe1e0d8fbfaa48cd1232346872dbca65ee65003f83cbd880eb475006acae3a"
+      }
+    ],
+    "device_photos": [
+      {
+        "name": "device_front_2026-11-29.jpg",
+        "bytes": 160783,
+        "sha256": "1b9c0940274c3ada1fd18b3786e313355c0122ad353cdb88cf77d158d7a1abfa"
+      },
+      {
+        "name": "device_back_2026-11-29.jpg",
+        "bytes": 144408,
+        "sha256": "13130afc915220878b8d5728c6c162cffeb9139a44b0e576716b84fd99e2eaa2"
+      }
+    ]
   }
 }
