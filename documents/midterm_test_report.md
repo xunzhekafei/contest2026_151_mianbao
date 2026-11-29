@@ -189,6 +189,8 @@ GET /api/export/fcbd5699-8646-4ff8-9ffe-52bae37ec38a?format=pdf
 
 `/history` 页面能看到当天两场 6 轮、30 分的会话，截图：`evidence/midterm/history_web_2026-11-29.png`。
 
+GitHub 分支提交记录：`evidence/midterm/git_commit_record_2026-11-29.png`，可见 `Solanay` 提交的 `23fab1b`、`d20b2c0`、`48ad41c`。
+
 网页截图只出现测试会话内容，没有出现 API key、Wi-Fi 密码或账号 token。
 
 ### 5.3 报告音频修复后验证
@@ -317,6 +319,7 @@ GET /api/export/fcbd5699-8646-4ff8-9ffe-52bae37ec38a?format=pdf
 - [x] 报告无声缺陷已修复，修复后真机定性播放通过；
 - [x] AI 代答场的长停顿截断原因已定位；
 - [x] 设备正反面照片已归档；
+- [x] 杨灿的 GitHub 提交记录截图已归档；
 - [ ] 断网、恢复、K2 补送完成；
 - [ ] 报告播放时长取得串口时间戳；
 - [ ] 冷启动雪花屏单独复现并定位；

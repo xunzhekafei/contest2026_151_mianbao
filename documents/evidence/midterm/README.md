@@ -24,6 +24,7 @@
 | `human_5round_2026-11-29.pdf` | 真人场报告 PDF |
 | `human_web_report_2026-11-29.png` | 真人场网页对话、报告评分和表达状态 |
 | `history_web_2026-11-29.png` | 网页历史页，含当天两场 6 轮会话 |
+| `git_commit_record_2026-11-29.png` | GitHub 分支提交记录：`Solanay` 的 `48ad41c`、`d20b2c0`、`23fab1b` |
 | `ai_proxy_5round_2026-11-29.md` | AI 代答压力测试 Markdown |
 | `ai_proxy_5round_2026-11-29.json` | AI 代答压力测试完整会话 JSON |
 | `ai_proxy_5round_2026-11-29.pdf` | AI 代答压力测试报告 PDF |
