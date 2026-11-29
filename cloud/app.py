@@ -794,6 +794,8 @@ def _live_response(session_id, session, state, answer=None,
     def emit(kind, payload):
         q.put((kind, payload))
 
+    emitted_sentences = []
+
     def stream_sentence(sentence):
         """一句 → 过闸 → TTS → 推给前端（TTS 失败只出字）。"""
         clean = strip_meta(sentence)
@@ -806,6 +808,7 @@ def _live_response(session_id, session, state, answer=None,
         except Exception as tts_error:      # noqa: BLE001 —— 一句失败不阻塞后面
             logger.warning(f"[流式] 本句 TTS 失败（只出字）：{tts_error}")
         emit("sentence", {"text": clean, "audio": audio or ""})
+        emitted_sentences.append(clean)
 
     acc = SentenceAccumulator()
 
@@ -854,6 +857,10 @@ def _live_response(session_id, session, state, answer=None,
                 stream_sentence(sentence)
             ai_text = result.get("text", "")
             next_action = result.get("next_action", "continue")
+            # 报告分支不走 LLM 流式，因此不会经过 on_token；必须在这里补发一句
+            # 报告 TTS，否则设备只收到 done 文本，会误以为音频已分段播完而静音。
+            if next_action != "continue" and not emitted_sentences:
+                stream_sentence(ai_text)
             session.add_ai_message(ai_text)
             if next_action != "continue":
                 session.finish()
