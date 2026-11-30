@@ -1,0 +1,357 @@
+{
+  "session_id": "fcbd5699-8646-4ff8-9ffe-52bae37ec38a",
+  "role": "AI 应用开发",
+  "pressure": "压力",
+  "target_rounds": 5,
+  "question_count": 6,
+  "is_finished": true,
+  "score": {
+    "dimensions": [
+      {
+        "name": "技术正确性",
+        "score": 4,
+        "max": 10,
+        "evidence": "Mem0 是把智能体的记忆分成 short term、mid term 和 long term 三个维度",
+        "comment": "对 Mem0 分层描述有偏差，AMEM 未讲，技术细节含糊"
+      },
+      {
+        "name": "深度与原理",
+        "score": 2,
+        "max": 10,
+        "evidence": "这个目前还在调研和商量的阶段",
+        "comment": "未讲任何原理、取舍或代价，仅停留在名词层面"
+      },
+      {
+        "name": "工程与场景思考",
+        "score": 2,
+        "max": 10,
+        "evidence": "未提及",
+        "comment": "未涉及数据、成本、失败恢复或上线监控"
+      },
+      {
+        "name": "表达与结构",
+        "score": 5,
+        "max": 10,
+        "evidence": "我是北京邮电大学的大三学生，现在在计算机科学与技术专业",
+        "comment": "自我介绍尚可，但技术问答结构散、信息量不足"
+      }
+    ],
+    "missing": [],
+    "total": 30,
+    "scoring_version": 3,
+    "summary": "整体偏弱：自我介绍尚可，但技术深度不足，对 benchmark 与记忆方法原理基本答不出，缺少工程思考。",
+    "per_question": [
+      {
+        "index": 1,
+        "question": "你好，请先简单介绍一下你自己。",
+        "evidence": "你好。",
+        "suggestion": "应主动补全姓名、专业方向与项目经历，不能只回一句问候。"
+      },
+      {
+        "index": 2,
+        "question": "你好，先简单介绍一下你自己，叫什么、做哪方面的开发、做过哪些项目？",
+        "evidence": "我现在是呃在一个人工智能方向的课题组里研究Agent Memory方向",
+        "suggestion": "介绍应突出与岗位相关的项目细节和成果，弱化竞赛罗列。"
+      },
+      {
+        "index": 3,
+        "question": "你提到在课题组研究 Agent Memory，具体是导师给的题目还是你自己定的方向，你在里面实际负责写哪部分代码，做到什么程度了？",
+        "evidence": "我现在初步进行了一些基本论文的研读",
+        "suggestion": "需说明自己具体负责的代码模块、进度与产出，而非只提研读论文。"
+      },
+      {
+        "index": 4,
+        "question": "你说要建一个新的 benchmark，那这个 benchmark 相比已有的记忆类评测，区分度到底在哪，你打算用什么指标来量化记忆的存取效果，数据从哪来？",
+        "evidence": "这个目前还在调研和商量的阶段",
+        "suggestion": "即使调研中也应给出初步设想：区分度方向、候选指标与数据来源。"
+      },
+      {
+        "index": 5,
+        "question": "你说在调研阶段，那先说你已经读过的那几篇记忆方法，比如 MEM0 和 AMEM，在存储和检索这两步具体是怎么设计的，各自的代价是什么？",
+        "evidence": "而在中期记忆中，它会按照热度把记忆归划到长期记忆里面",
+        "suggestion": "需补充检索机制与各自代价，并对比 AMEM 的设计差异。"
+      },
+      {
+        "index": 6,
+        "question": "好，技术问题就到这，你有什么想问我的吗？",
+        "evidence": "没有其他问题了，谢谢老师，可以结束面试了",
+        "suggestion": "应准备 1-2 个关于团队方向或岗位期待的问题，展现兴趣。"
+      }
+    ],
+    "status": "ok",
+    "evidence_status": "ok",
+    "evidence_unmatched": []
+  },
+  "expression": [
+    {
+      "round": 1,
+      "chars": 2,
+      "fillers": 0,
+      "filler_detail": {},
+      "duration_sec": 7.4,
+      "chars_per_min": 81.0,
+      "pauses": 4,
+      "longest_pause_sec": 1.8,
+      "speech_ratio": 0.2
+    },
+    {
+      "round": 2,
+      "chars": 123,
+      "fillers": 2,
+      "filler_detail": {
+        "呃": 2
+      },
+      "duration_sec": 36.8,
+      "chars_per_min": 313.0,
+      "pauses": 10,
+      "longest_pause_sec": 2.0,
+      "speech_ratio": 0.64
+    },
+    {
+      "round": 3,
+      "chars": 82,
+      "fillers": 0,
+      "filler_detail": {},
+      "duration_sec": 27.3,
+      "chars_per_min": 340.0,
+      "pauses": 10,
+      "longest_pause_sec": 2.0,
+      "speech_ratio": 0.53
+    },
+    {
+      "round": 4,
+      "chars": 29,
+      "fillers": 0,
+      "filler_detail": {},
+      "duration_sec": 11.6,
+      "chars_per_min": 273.0,
+      "pauses": 3,
+      "longest_pause_sec": 1.8,
+      "speech_ratio": 0.55
+    },
+    {
+      "round": 5,
+      "chars": 74,
+      "fillers": 0,
+      "filler_detail": {},
+      "duration_sec": 31.8,
+      "chars_per_min": 291.0,
+      "pauses": 12,
+      "longest_pause_sec": 2.1,
+      "speech_ratio": 0.48
+    },
+    {
+      "round": 6,
+      "chars": 18,
+      "fillers": 0,
+      "filler_detail": {},
+      "duration_sec": 7.0,
+      "chars_per_min": 335.0,
+      "pauses": 2,
+      "longest_pause_sec": 1.9,
+      "speech_ratio": 0.46
+    }
+  ],
+  "notes": [
+    {
+      "round": 1,
+      "question": "",
+      "answer": "你好。",
+      "note": {
+        "summary": "信息量很低",
+        "points": [],
+        "doubt": "建议重问或换一个角度"
+      },
+      "created_at": 1795957011.7128985
+    },
+    {
+      "round": 1,
+      "question": "你好，先简单介绍一下你自己，叫什么、做哪方面的开发、做过哪些项目？",
+      "answer": "我是北京邮电大学的大三学生，现在在计算机科学与技术专业。呃，我现在是呃在一个人工智能方向的课题组里研究Agent Memory方向。然后大一大二分别参与过学校的雏雁计划领导小组，做了一些统计学学习平台的搭建等等，参与过大英赛、数学竞赛等等重要的大学生竞赛项目，并取得了一定不错的成绩。",
+      "note": {
+        "summary": "北邮大三计算机学生，研究Agent Memory，做过统计学习平台并参加竞赛",
+        "points": [
+          {
+            "kind": "背景",
+            "text": "北京邮电大学计算机科学与技术专业大三学生"
+          },
+          {
+            "kind": "项目",
+            "text": "在人工智能方向课题组研究Agent Memory方向"
+          },
+          {
+            "kind": "项目",
+            "text": "大一大二参与雏雁计划，搭建统计学学习平台"
+          },
+          {
+            "kind": "项目",
+            "text": "参加过大英赛、数学竞赛等竞赛并取得成绩"
+          }
+        ],
+        "doubt": "Agent Memory课题组具体做了什么工作、个人负责哪部分？"
+      },
+      "created_at": 1795957123.2730396
+    },
+    {
+      "round": 2,
+      "question": "你提到在课题组研究 Agent Memory，具体是导师给的题目还是你自己定的方向，你在里面实际负责写哪部分代码，做到什么程度了？",
+      "answer": "因为第一次接触这个方向，所以说我做的是导师给学姐的一个课题。我现在初步进行了一些基本论文的研读，学习了一些类似于MEM零、AMEM等等的记忆方法，现在正在跟学姐研究该如何建立一个新的benchmark。",
+      "note": {
+        "summary": "他说课题是导师给学姐的，自己刚研读论文并参与建benchmark",
+        "points": [
+          {
+            "kind": "背景",
+            "text": "第一次接触该方向，做的是导师给学姐的课题"
+          },
+          {
+            "kind": "方法",
+            "text": "已研读MEM0、AMEM等记忆方法相关论文"
+          },
+          {
+            "kind": "项目",
+            "text": "正与学姐研究如何建立一个新的benchmark"
+          }
+        ],
+        "doubt": "他实际负责写哪部分代码、做到什么程度，回答中未提及"
+      },
+      "created_at": 1795957186.9233363
+    },
+    {
+      "round": 3,
+      "question": "你说要建一个新的 benchmark，那这个 benchmark 相比已有的记忆类评测，区分度到底在哪，你打算用什么指标来量化记忆的存取效果，数据从哪来？",
+      "answer": "这个目前还在调研和商量的阶段，我现在对这个领域还没有特别了解。",
+      "note": {
+        "summary": "他说benchmark还在调研商量阶段，对该领域还不太了解",
+        "points": [],
+        "doubt": "建议重问或换一个角度"
+      },
+      "created_at": 1795957232.3770947
+    },
+    {
+      "round": 4,
+      "question": "你说在调研阶段，那先说你已经读过的那几篇记忆方法，比如 MEM0 和 AMEM，在存储和检索这两步具体是怎么设计的，各自的代价是什么？",
+      "answer": " Mem0 是把智能体的记忆分成 short term、mid term 和 long term 三个维度。在短期记忆里面，它核心能力有存储对话、持久化、维护线程安全等。而在中期记忆中，它会按照热度把记忆归划到长期记忆里面。",
+      "note": {
+        "summary": "他说了Mem0按短中长期分层记忆的设计",
+        "points": [
+          {
+            "kind": "方法",
+            "text": "Mem0将记忆分为短期、中期、长期三层"
+          },
+          {
+            "kind": "方法",
+            "text": "短期记忆负责对话存储、持久化与线程安全"
+          },
+          {
+            "kind": "方法",
+            "text": "中期记忆按热度将记忆归入长期记忆"
+          }
+        ],
+        "doubt": "未提及AMEM的设计，也未说明检索方式与各自代价"
+      },
+      "created_at": 1795957354.7615938
+    },
+    {
+      "round": 5,
+      "question": "好，技术问题就到这，你有什么想问我的吗？",
+      "answer": "没有其他问题了，谢谢老师，可以结束面试了。",
+      "note": {
+        "summary": "候选人表示没有其他问题，感谢并结束面试",
+        "points": [],
+        "doubt": "建议重问或换一个角度"
+      },
+      "created_at": 1795957362.2468643
+    }
+  ],
+  "per_question_live": [
+    {
+      "index": 1,
+      "question": "（开场，没有前置问题）",
+      "evidence": "你好。",
+      "suggestion": "开场应主动报姓名、岗位和一句核心优势，如“我是XX，3年AI应用开发经验”。"
+    },
+    {
+      "index": 2,
+      "question": "你好，先简单介绍一下你自己，叫什么、做哪方面的开发、做过哪些项目？",
+      "evidence": "取得了一定不错的成绩",
+      "suggestion": "补充具体竞赛名称与奖项等级，如大英赛全国二等奖"
+    },
+    {
+      "index": 3,
+      "question": "你提到在课题组研究 Agent Memory，具体是导师给的题目还是你自己定的方向，你在里面实际负责写哪部分代码，做到什么程度了？",
+      "evidence": "我现在初步进行了一些基本论文的研读",
+      "suggestion": "补充你具体负责的代码模块、已实现的功能和当前进度百分比"
+    },
+    {
+      "index": 4,
+      "question": "你说要建一个新的 benchmark，那这个 benchmark 相比已有的记忆类评测，区分度到底在哪，你打算用什么指标来量化记忆的存取效果，数据从哪来？",
+      "evidence": "这个目前还在调研和商量的阶段",
+      "suggestion": "即使未定，也应给出候选指标（如检索准确率、延迟）与数据来源方向"
+    },
+    {
+      "index": 5,
+      "question": "你说在调研阶段，那先说你已经读过的那几篇记忆方法，比如 MEM0 和 AMEM，在存储和检索这两步具体是怎么设计的，各自的代价是什么？",
+      "evidence": "Mem0 是把智能体的记忆分成 short term、mid term 和 lo",
+      "suggestion": "补上存储/检索两步的具体机制与代价，如向量检索的延迟、token 成本"
+    },
+    {
+      "index": 6,
+      "question": "好，技术问题就到这，你有什么想问我的吗？",
+      "evidence": "没有其他问题了",
+      "suggestion": "可问团队技术栈、项目挑战或岗位期望，展示对岗位的兴趣"
+    }
+  ],
+  "user_id": "",
+  "created_at": 1795956872.3971083,
+  "updated_at": 1795957362.2468684,
+  "messages": [
+    {
+      "role": "user",
+      "content": "你好。"
+    },
+    {
+      "role": "assistant",
+      "content": "你好，先简单介绍一下你自己，叫什么、做哪方面的开发、做过哪些项目？"
+    },
+    {
+      "role": "user",
+      "content": "我是北京邮电大学的大三学生，现在在计算机科学与技术专业。呃，我现在是呃在一个人工智能方向的课题组里研究Agent Memory方向。然后大一大二分别参与过学校的雏雁计划领导小组，做了一些统计学学习平台的搭建等等，参与过大英赛、数学竞赛等等重要的大学生竞赛项目，并取得了一定不错的成绩。"
+    },
+    {
+      "role": "assistant",
+      "content": "你提到在课题组研究 Agent Memory，具体是导师给的题目还是你自己定的方向，你在里面实际负责写哪部分代码，做到什么程度了？"
+    },
+    {
+      "role": "user",
+      "content": "因为第一次接触这个方向，所以说我做的是导师给学姐的一个课题。我现在初步进行了一些基本论文的研读，学习了一些类似于MEM零、AMEM等等的记忆方法，现在正在跟学姐研究该如何建立一个新的benchmark。"
+    },
+    {
+      "role": "assistant",
+      "content": "你说要建一个新的 benchmark，那这个 benchmark 相比已有的记忆类评测，区分度到底在哪，你打算用什么指标来量化记忆的存取效果，数据从哪来？"
+    },
+    {
+      "role": "user",
+      "content": "这个目前还在调研和商量的阶段，我现在对这个领域还没有特别了解。"
+    },
+    {
+      "role": "assistant",
+      "content": "你说在调研阶段，那先说你已经读过的那几篇记忆方法，比如 MEM0 和 AMEM，在存储和检索这两步具体是怎么设计的，各自的代价是什么？"
+    },
+    {
+      "role": "user",
+      "content": " Mem0 是把智能体的记忆分成 short term、mid term 和 long term 三个维度。在短期记忆里面，它核心能力有存储对话、持久化、维护线程安全等。而在中期记忆中，它会按照热度把记忆归划到长期记忆里面。"
+    },
+    {
+      "role": "assistant",
+      "content": "好，技术问题就到这，你有什么想问我的吗？"
+    },
+    {
+      "role": "user",
+      "content": "没有其他问题了，谢谢老师，可以结束面试了。"
+    },
+    {
+      "role": "assistant",
+      "content": "整体表现偏弱，技术储备明显不足。技术正确性：对MEM0分层描述基本准确。深度与原理：仅复述表面，未涉及检索代价。工程与场景思考：称「还在调研和商量的阶段」。表达与结构：条理尚可但内容单薄。建议：深入读透一两篇论文再谈方案。"
+    }
+  ]
+}

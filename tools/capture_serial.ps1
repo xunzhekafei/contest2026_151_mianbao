@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$Port,
 
-    [int]$BaudRate = 115200,
+    [int]$BaudRate = 1500000,
 
     [string]$OutputPath = "",
 

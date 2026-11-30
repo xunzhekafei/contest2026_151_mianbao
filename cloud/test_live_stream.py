@@ -6,6 +6,7 @@
 """
 import os
 import unittest
+from unittest import mock
 
 # app.py 在导入期就要 key（同 test_routes.py 的处理）
 os.environ.setdefault("MIMO_API_KEY", "dummy-key-for-tests-never-used")
@@ -118,6 +119,29 @@ class TestLiveRoute(unittest.TestCase):
         self.assertIsNotNone(session)
         roles = [m["role"] for m in session.get_history()]
         self.assertEqual(roles, ["user", "assistant"])
+
+    def test_report_without_streamed_tokens_still_emits_audio(self):
+        """报告轮不经过 LLM 流式回调，也必须有 sentence 音频帧。
+
+        设备端只在收到 sentence 帧时播放；若报告轮只发 done 文本，
+        板子会打印“已分段播放”后直接回待机，用户听不到任何报告。
+        """
+        self.app_mod.llm_interview = lambda *args, **kwargs: {
+            "text": "这是评估报告。", "next_action": "finish"}
+        self.app_mod.tts_text_to_audio = lambda text, style=None: "ZmFrZQ=="
+
+        with mock.patch.object(self.app_mod, "_start_review_stream"), \
+             mock.patch.object(self.app_mod, "_start_scoring"):
+            resp = self.client.post("/api/interview/live", json={
+                "role": "智能体开发", "pressure": "标准", "target_rounds": 4,
+                "text": "我的回答。"})
+
+        self.assertEqual(resp.status_code, 200)
+        body = resp.data.decode("utf-8")
+        self.assertIn("event: sentence", body)
+        self.assertIn("这是评估报告。", body)
+        self.assertIn('"audio": "ZmFrZQ=="', body)
+        self.assertIn('"next_action": "finish"', body)
 
 
 if __name__ == "__main__":
