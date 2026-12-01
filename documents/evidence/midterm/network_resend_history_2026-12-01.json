@@ -1,0 +1,114 @@
+{
+  "created_at": 1796088269.3154776,
+  "expression": [
+    {
+      "chars": 11,
+      "chars_per_min": 253.0,
+      "duration_sec": 9.0,
+      "filler_detail": {},
+      "fillers": 0,
+      "longest_pause_sec": 3.0,
+      "pauses": 3,
+      "round": 1,
+      "speech_ratio": 0.29
+    },
+    {
+      "chars": 7,
+      "chars_per_min": 234.0,
+      "duration_sec": 5.8,
+      "filler_detail": {},
+      "fillers": 0,
+      "longest_pause_sec": 2.1,
+      "pauses": 2,
+      "round": 2,
+      "speech_ratio": 0.31
+    },
+    {
+      "chars": 7,
+      "chars_per_min": 234.0,
+      "duration_sec": 5.8,
+      "filler_detail": {},
+      "fillers": 0,
+      "longest_pause_sec": 2.1,
+      "pauses": 2,
+      "round": 3,
+      "speech_ratio": 0.31
+    }
+  ],
+  "is_finished": false,
+  "messages": [
+    {
+      "content": "喂喂喂，我叫杨灿，负责测试。",
+      "role": "user"
+    },
+    {
+      "content": "你好杨灿，先简单介绍一下你自己，做过哪些测试相关的项目？",
+      "role": "assistant"
+    },
+    {
+      "content": "我负责设备测试。",
+      "role": "user"
+    },
+    {
+      "content": "你测的是什么类型的设备，一次测试大概多少台，通过率或缺陷数有具体数字吗？",
+      "role": "assistant"
+    },
+    {
+      "content": "我负责设备测试。",
+      "role": "user"
+    },
+    {
+      "content": "你测的设备里，最近一次发现的缺陷是什么现象，你是怎么定位到根因的？",
+      "role": "assistant"
+    }
+  ],
+  "notes": [
+    {
+      "answer": "喂喂喂，我叫杨灿，负责测试。",
+      "created_at": 1796088271.9173284,
+      "note": {
+        "doubt": "建议重问或换一个角度",
+        "points": [],
+        "summary": "信息量很低"
+      },
+      "question": "",
+      "round": 1
+    },
+    {
+      "answer": "我负责设备测试。",
+      "created_at": 1796088515.1871562,
+      "note": {
+        "doubt": "具体是什么设备、测试内容和项目周期是什么？",
+        "points": [
+          {
+            "kind": "项目",
+            "text": "负责设备测试"
+          }
+        ],
+        "summary": "他说自己负责设备测试"
+      },
+      "question": "你好杨灿，先简单介绍一下你自己，做过哪些测试相关的项目？",
+      "round": 1
+    },
+    {
+      "answer": "我负责设备测试。",
+      "created_at": 1796088519.487591,
+      "note": {
+        "doubt": "建议重问或换一个角度",
+        "points": [],
+        "summary": "信息量很低"
+      },
+      "question": "你测的是什么类型的设备，一次测试大概多少台，通过率或缺陷数有具体数字吗？",
+      "round": 2
+    }
+  ],
+  "per_question_live": [],
+  "pressure": "标准",
+  "question_count": 3,
+  "role": "AI 应用开发",
+  "score": null,
+  "session_id": "4e89e9ee-6eab-451a-9fe2-7f146aafdfa6",
+  "target_rounds": 5,
+  "updated_at": 1796088530.2159402,
+  "user_id": ""
+}
