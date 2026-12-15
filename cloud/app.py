@@ -1037,27 +1037,100 @@ def growth():
     return jsonify(build_growth(snapshots, limit=limit))
 
 
+def _summary_time(session):
+    """列表排序用的时间：优先文件 mtime，其次 updated_at/created_at。"""
+    for key in ("mtime", "updated_at", "created_at"):
+        raw = session.get(key)
+        if isinstance(raw, (int, float)) and raw == raw:
+            return float(raw)
+        if isinstance(raw, str) and raw.strip():
+            try:
+                return float(raw)
+            except ValueError:
+                pass
+    return None
+
+
 @app.route('/api/sessions', methods=['GET'])
 def sessions():
-    """历史场次列表（只读）。
+    """历史场次列表（只读，服务端全量筛选/排序/分页）。
 
     公共设备上"我刚面完的那场"就是从这里认出来的 —— 网页的主路径是 `/`（直接显示
     最近一场），这里是"看更早的"那条路。
 
-    `?limit=` 默认 20、**上限 100**：它是给人看的列表，不是导出接口。
+    查询参数：
+      q       关键词（岗位名 + 首句回答，大小写不敏感）
+      role    岗位精确筛选
+      sort    time-desc（默认）/ time-asc / score-desc / score-asc
+      limit   默认 20、上限 100
+      offset  分页偏移，默认 0
+
+    返回里的 total 是用户全部场次数，filtered 是筛选后的数量，roles 是用户全部
+    岗位（供筛选下拉使用）；这样搜索和岗位筛选不会只覆盖最近一页。
     """
     try:
         limit = int(request.args.get('limit', 20))
     except (TypeError, ValueError):
         limit = 20
     limit = max(1, min(limit, 100))
-    summaries = session_store.list_summaries(limit)
+    try:
+        offset = int(request.args.get('offset', 0))
+    except (TypeError, ValueError):
+        offset = 0
+    offset = max(0, offset)
+
+    q = (request.args.get('q') or '').strip()
+    role = (request.args.get('role') or '').strip()
+    sort = (request.args.get('sort') or 'time-desc').strip()
+
     # 登录后只列自己的场次；未登录（评委/演示）照旧看全部。
+    summaries = session_store.list_summaries(None)
     user = _current_user()
     if user:
         summaries = [s for s in summaries
                      if (s.get("user_id") or "") == user["id"]]
-    return jsonify({"sessions": summaries, "limit": limit})
+
+    total = len(summaries)
+    roles = sorted({s.get("role") for s in summaries if s.get("role")})
+
+    if role:
+        summaries = [s for s in summaries if s.get("role") == role]
+    if q:
+        needle = q.lower()
+        summaries = [
+            s for s in summaries
+            if needle in (str(s.get("role") or "") + "\n" +
+                          str(s.get("first_answer") or "")).lower()
+        ]
+
+    if sort in ("score-desc", "score-asc"):
+        summaries.sort(
+            key=lambda s: (s.get("score_total") is None,
+                           -(s.get("score_total") or 0)
+                           if sort == "score-desc"
+                           else (s.get("score_total") or 0)))
+    elif sort == "time-asc":
+        summaries.sort(key=lambda s: (
+            _summary_time(s) is None,
+            _summary_time(s) if _summary_time(s) is not None else 0))
+    else:
+        sort = "time-desc"
+        summaries.sort(key=lambda s: (
+            _summary_time(s) is None,
+            -_summary_time(s) if _summary_time(s) is not None else 0))
+
+    filtered = len(summaries)
+    page = summaries[offset:offset + limit]
+    return jsonify({
+        "sessions": page,
+        "limit": limit,
+        "offset": offset,
+        "total": total,
+        "filtered": filtered,
+        "has_more": offset + len(page) < filtered,
+        "roles": roles,
+        "sort": sort,
+    })
 
 
 # ============================================================

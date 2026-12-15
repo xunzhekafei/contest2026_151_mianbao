@@ -419,6 +419,69 @@ class TestSessionsList(RouteTestCase):
         self.assertEqual(len(cloud_app.session_manager.sessions), before)
 
 
+    def _save_many(self, count, roles=None):
+        ids = []
+        for i in range(count):
+            sid = "00000000-0000-4000-8000-%012d" % i
+            role = (roles[i % len(roles)] if roles else "AI 应用开发")
+            msg = "第 %d 条回答" % i
+            if i == 0:
+                msg = "这是最老一场里的绝密关键词"
+            snap = snapshot(sid, role=role, messages=[
+                {"role": "user", "content": msg},
+                {"role": "assistant", "content": "继续。"},
+            ])
+            session_store.save(snap)
+            path = os.path.join(session_store.DATA_DIR, sid + ".json")
+            os.utime(path, (1000 + i, 1000 + i))
+            ids.append(sid)
+        return ids
+
+    def test_keyword_search_covers_all_sessions_not_just_first_page(self):
+        self._save_many(25)
+        body = self.client.get("/api/sessions?q=绝密关键词&limit=5").get_json()
+        self.assertEqual(body["total"], 25)
+        self.assertEqual(body["filtered"], 1)
+        self.assertEqual(len(body["sessions"]), 1)
+        self.assertEqual(body["sessions"][0]["session_id"],
+                         "00000000-0000-4000-8000-000000000000")
+        self.assertFalse(body["has_more"])
+
+    def test_role_filter_and_roles_list_cover_all_roles(self):
+        self._save_many(6, roles=["AI 应用开发", "前端工程师", "后端开发工程师"])
+        body = self.client.get("/api/sessions?role=前端工程师").get_json()
+        self.assertEqual(body["total"], 6)
+        self.assertEqual(body["filtered"], 2)
+        self.assertEqual(body["roles"], ["AI 应用开发", "前端工程师", "后端开发工程师"])
+        self.assertTrue(all(s["role"] == "前端工程师" for s in body["sessions"]))
+
+    def test_score_sort_puts_unscored_last(self):
+        ids = ["00000000-0000-4000-8000-000000000001",
+               "00000000-0000-4000-8000-000000000002",
+               "00000000-0000-4000-8000-000000000003"]
+        for sid, score in zip(ids, [90, None, 70]):
+            extra = {"score": {"total": score}} if score is not None else {}
+            session_store.save(snapshot(sid, **extra))
+
+        desc = [s["session_id"] for s in self.client.get(
+            "/api/sessions?sort=score-desc").get_json()["sessions"]]
+        self.assertEqual(desc, [ids[0], ids[2], ids[1]])
+        asc = [s["session_id"] for s in self.client.get(
+            "/api/sessions?sort=score-asc").get_json()["sessions"]]
+        self.assertEqual(asc, [ids[2], ids[0], ids[1]])
+
+    def test_pagination_metadata(self):
+        self._save_many(25)
+        first = self.client.get("/api/sessions?limit=10&offset=0").get_json()
+        self.assertEqual(len(first["sessions"]), 10)
+        self.assertEqual(first["total"], 25)
+        self.assertEqual(first["filtered"], 25)
+        self.assertTrue(first["has_more"])
+        last = self.client.get("/api/sessions?limit=10&offset=20").get_json()
+        self.assertEqual(len(last["sessions"]), 5)
+        self.assertFalse(last["has_more"])
+
+
 class TestHistoryPage(RouteTestCase):
     def test_serves_the_same_html_as_the_display_page(self):
         """列表页与展示页共用一个 HTML（前端按路径分支）—— 这个断言是那条约定的锁。"""

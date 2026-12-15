@@ -232,6 +232,9 @@ def recent_snapshots(limit=20) -> list:
 def list_summaries(limit=20) -> list:
     """列出最近的若干场会话（摘要，按最后写入时间倒序）。
 
+    ``limit=None`` 表示返回全部：服务端按关键词/岗位筛选、排序和分页时，必须
+    先拿到完整集合，不能只解析最近 20 场。
+
     两处刻意的设计：
 
     * **先按 mtime 排序取前 N 个，再解析** —— 目录迟早会涨到几百个，每个请求都
@@ -250,8 +253,10 @@ def list_summaries(limit=20) -> list:
 
     entries.sort(key=_safe_mtime, reverse=True)
 
+    selected = entries if limit is None else entries[:max(0, int(limit))]
+
     summaries = []
-    for entry in entries[:max(0, int(limit))]:
+    for entry in selected:
         snapshot = load(entry.name[:-len(SUFFIX)])
         if snapshot is None:
             continue       # 坏文件 / 内容与文件名不符 —— 跳过，不影响别人
