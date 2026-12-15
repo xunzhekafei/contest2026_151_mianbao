@@ -470,6 +470,15 @@ class TestSessionsList(RouteTestCase):
             "/api/sessions?sort=score-asc").get_json()["sessions"]]
         self.assertEqual(asc, [ids[2], ids[0], ids[1]])
 
+    def test_old_english_role_is_canonicalized_for_display_and_filter(self):
+        session_store.save(snapshot(SID, role="Data Analyst"))
+        item = self.client.get("/api/sessions").get_json()["sessions"][0]
+        self.assertEqual(item["role"], "Data Analyst")
+        self.assertEqual(item["role_label"], "数据分析师")
+        filtered = self.client.get("/api/sessions?role=数据分析师").get_json()
+        self.assertEqual(filtered["filtered"], 1)
+        self.assertIn("数据分析师", filtered["roles"])
+
     def test_pagination_metadata(self):
         self._save_many(25)
         first = self.client.get("/api/sessions?limit=10&offset=0").get_json()

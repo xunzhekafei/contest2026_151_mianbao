@@ -21,7 +21,7 @@ from reply_guard import flatten_for_tts, strip_meta
 from speech_metrics import speech_metrics
 from growth import build_growth
 from session_manager import SessionManager
-from question_bank import warmup as warmup_question_bank
+from question_bank import warmup as warmup_question_bank, normalize_role
 import interview_stage
 from live_stream import SentenceAccumulator
 import report_export
@@ -1033,8 +1033,17 @@ def growth():
         snapshots = [s for s in snapshots
                      if (s.get("user_id") or "") == user["id"]]
     if role:
-        snapshots = [s for s in snapshots if s.get('role') == role]
-    return jsonify(build_growth(snapshots, limit=limit))
+        snapshots = [s for s in snapshots if _role_label(s.get('role')) == role]
+    result = build_growth(snapshots, limit=limit)
+    for point in result.get("points", []):
+        point["role_label"] = _role_label(point.get("role"))
+    return jsonify(result)
+
+
+def _role_label(role):
+    """把历史场次里的旧岗位名（含英文）归一到当前中文岗位名。"""
+    raw = (role or "").strip()
+    return normalize_role(raw) or raw
 
 
 def _summary_time(session):
@@ -1090,16 +1099,18 @@ def sessions():
         summaries = [s for s in summaries
                      if (s.get("user_id") or "") == user["id"]]
 
+    summaries = [dict(s, role_label=_role_label(s.get("role"))) for s in summaries]
     total = len(summaries)
-    roles = sorted({s.get("role") for s in summaries if s.get("role")})
+    roles = sorted({s.get("role_label") for s in summaries if s.get("role_label")})
 
     if role:
-        summaries = [s for s in summaries if s.get("role") == role]
+        summaries = [s for s in summaries
+                     if (s.get("role_label") or s.get("role")) == role]
     if q:
         needle = q.lower()
         summaries = [
             s for s in summaries
-            if needle in (str(s.get("role") or "") + "\n" +
+            if needle in (str(s.get("role_label") or s.get("role") or "") + "\n" +
                           str(s.get("first_answer") or "")).lower()
         ]
 

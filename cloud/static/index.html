@@ -639,6 +639,16 @@
 
   /* ---------- 历史页检索 / 筛选 / 排序 ---------- */
   .hist-count { font-size: 12.5px; color: var(--ink-dim); margin: 8px 0 4px; }
+  .hist-error {
+    display: flex; align-items: center; gap: 10px; margin: 8px 0;
+    padding: 10px 12px; border: 1px solid #f0c4c0; border-radius: 10px;
+    background: #fff5f4; color: #b42318; font-size: 13px;
+  }
+  .hist-retry {
+    font: inherit; font-size: 12.5px; color: var(--brand); background: #fff;
+    border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px;
+    cursor: pointer;
+  }
   .hist-more-wrap { display: flex; justify-content: center; margin: 16px 0 8px; }
   .hist-more {
     font: inherit; font-size: 13px; color: var(--brand); background: #fff;
@@ -913,6 +923,7 @@
     <button type="button" class="delbtn" id="histDelBtn" disabled>删除选中</button>
   </div>
   <div class="wrap hist-count" id="histCount" style="display:none"></div>
+  <div class="wrap hist-error" id="histError" style="display:none"></div>
   <div class="wrap" id="histWrap"></div>
 </main>
 
@@ -954,6 +965,7 @@
   var elGrowth   = document.getElementById("growth");
   var elHistWrap = document.getElementById("histWrap");
   var elHistCount = document.getElementById("histCount");
+  var elHistError = document.getElementById("histError");
   var elHistSearch = document.getElementById("histSearch");
   var elHistRole = document.getElementById("histRole");
   var elHistSort = document.getElementById("histSort");
@@ -972,6 +984,7 @@
   // /history 里勾选的 session_id（批量删除用）。列表每 5 秒整块重建一次，
   // 勾选状态不能只留在 DOM 里 —— 重建后按 session_id 从这份表恢复。
   var picked = {};
+  var ending = {};
   // 当前已加载的会话（服务端分页/筛选/排序；不再在浏览器里全量排序）。
   var historyItems = [];
   var listRequestSeq = 0;
@@ -982,6 +995,8 @@
   var listLoading = false;
   var listFingerprint = "";
   var searchTimer = null;
+  var pendingRole = "";
+  var restoreScroll = true;
   // 批量删除进行中：5 秒自动刷新会重建列表，别让 updateToolbar 把按钮文案/禁用态
   // 在半路改回去。
   var batchBusy = false;
@@ -1431,7 +1446,10 @@
     var sid = esc(s.session_id || "");
 
     if (withEnd && !s.is_finished) {
-      actions += '<button class="endbtn" data-sid="' + sid + '">结束面试</button>';
+      var isEnding = !!ending[s.session_id];
+      actions += '<button class="endbtn" data-sid="' + sid + '"' +
+        (isEnding ? ' disabled' : '') + '>' +
+        (isEnding ? '正在收尾…' : '结束面试') + '</button>';
     }
     if (withDelete) {
       actions += '<button class="delbtn" data-sid="' + sid + '">删除记录</button>';
@@ -1440,7 +1458,7 @@
     if (withSelect) {
       var picker = '<label class="sess-pick" title="选择此场面试">' +
         '<input type="checkbox" class="pick" data-sid="' + sid + '" ' +
-        'aria-label="选择' + esc(s.role || "面试") + '记录"></label>';
+        'aria-label="选择' + esc(s.role_label || s.role || "面试") + '记录"></label>';
       return '<div class="sess-row sess-row-select">' + picker +
         '<div class="sess-row-main">' + link +
         (actions ? '<div class="sess-row-actions">' + actions + '</div>' : '') +
@@ -1456,7 +1474,7 @@
     return '<a class="sess" href="' + base + "?session_id=" +
         esc(encodeURIComponent(s.session_id || "")) + '">' +
       '<div class="sess-top">' +
-        '<span class="sess-role">' + esc(s.role || "面试") + '</span>' +
+        '<span class="sess-role">' + esc(s.role_label || s.role || "面试") + '</span>' +
         '<span class="sess-time">' +
           esc(fmtTime(s.updated_at || s.created_at || s.mtime)) + '</span>' +
         '<span class="sess-meta">' + esc(s.rounds || 0) + ' 轮' +
@@ -1512,13 +1530,14 @@
     var signature = list.join("\u001f");
     if (signature === roleOptionsSignature) { return; }
 
-    var selected = elHistRole.value;
+    var selected = pendingRole || elHistRole.value;
     var html = '<option value="">全部岗位</option>';
     for (var j = 0; j < list.length; j++) {
       html += '<option value="' + esc(list[j]) + '">' + esc(list[j]) + '</option>';
     }
     elHistRole.innerHTML = html;
     elHistRole.value = list.indexOf(selected) >= 0 ? selected : "";
+    pendingRole = "";
     roleOptionsSignature = signature;
   }
 
@@ -1579,6 +1598,13 @@
     }
     elHistWrap.innerHTML = html;
     restorePicks();
+    if (restoreScroll) {
+      restoreScroll = false;
+      try {
+        var sv = sessionStorage.getItem("histScroll:" + (location.search || ""));
+        if (sv !== null) { elHist.scrollTop = Number(sv) || 0; }
+      } catch (e) { /* ignore */ }
+    }
     if (focusPick) {
       var boxes = elHistWrap.querySelectorAll(".pick");
       for (var k = 0; k < boxes.length; k++) {
@@ -1621,6 +1647,39 @@
     elHistAll.indeterminate = n > 0 && n < boxes.length;
   }
 
+  function friendlyError(e) {
+    var m = (e && e.message) || "未知错误";
+    if (m.indexOf("Failed to fetch") >= 0 || m.indexOf("NetworkError") >= 0) {
+      return "网络连接中断";
+    }
+    if (m.indexOf("HTTP ") === 0) { return "服务暂时不可用（" + m + "）"; }
+    return m;
+  }
+
+  function showHistError(msg) {
+    if (!elHistError) { return; }
+    elHistError.style.display = "flex";
+    elHistError.innerHTML = '<span>' + esc(msg) + '</span>' +
+      '<button type="button" class="hist-retry" id="histRetry">重试</button>';
+  }
+
+  function hideHistError() {
+    if (elHistError) { elHistError.style.display = "none"; elHistError.innerHTML = ""; }
+  }
+
+  function syncListUrl() {
+    if (!IS_LIST) { return; }
+    var p = new URLSearchParams();
+    var q = String(elHistSearch.value || "").trim();
+    var role = elHistRole.value || pendingRole || "";
+    var sort = elHistSort.value || "time-desc";
+    if (q) { p.set("q", q); }
+    if (role) { p.set("role", role); }
+    if (sort !== "time-desc") { p.set("sort", sort); }
+    var qs = p.toString();
+    try { history.replaceState(null, "", "/history" + (qs ? "?" + qs : "")); } catch (e) { /* ignore */ }
+  }
+
   function loadList(opts) {
     opts = opts || {};
     var reset = !!opts.reset;
@@ -1633,8 +1692,9 @@
     }
     var seq = ++listRequestSeq;
     var q = String(elHistSearch.value || "").trim();
-    var role = elHistRole.value || "";
+    var role = elHistRole.value || pendingRole || "";
     var sort = elHistSort.value || "time-desc";
+    syncListUrl();
     var limit = 20;
     var offset = 0;
     if (append) {
@@ -1658,6 +1718,7 @@
         if (seq !== listRequestSeq) { return; }
         listLoading = false;
         setStatus("ok", "已连接");
+        hideHistError();
         var page = d && Array.isArray(d.sessions) ? d.sessions : [];
         var next = append ? historyItems.concat(page) : page;
         var total = d && typeof d.total === "number" ? d.total : next.length;
@@ -1674,7 +1735,7 @@
         listFiltered = filtered;
         listHasMore = hasMore;
         var roles = d && Array.isArray(d.roles) ? d.roles : next.map(function (s) {
-          return s.role;
+          return s.role_label || s.role;
         }).filter(Boolean);
         updateRoleOptions(roles);
         renderList();
@@ -1692,6 +1753,7 @@
         if (seq !== listRequestSeq) { return; }
         listLoading = false;
         setStatus("err", "连接中断（" + e.message + "）");
+        showHistError("加载历史失败：" + friendlyError(e) + "，请重试。");
       });
   }
 
@@ -1720,15 +1782,23 @@
         var scored = points.filter(function (p) { return typeof p.total === "number"; });
         var roles = [];
         for (var i = 0; i < points.length; i++) {
-          if (points[i].role && roles.indexOf(points[i].role) < 0) { roles.push(points[i].role); }
+          var rl = points[i].role_label || points[i].role;
+          if (rl && roles.indexOf(rl) < 0) { roles.push(rl); }
         }
         if (!scored.length) { renderGrowthEmpty(growthRole, roles, 0); return; }
         if (!growthRole || roles.indexOf(growthRole) < 0) {
-          growthRole = scored[scored.length - 1].role || "";
+          growthRole = scored[scored.length - 1].role_label ||
+                       scored[scored.length - 1].role || "";
         }
         loadGrowthFor(growthRole, roles);
       })
-      .catch(function () { /* 静默：连接状态由 loadList 统一显示 */ });
+      .catch(function () {
+        // 首次加载失败时给一个可见的提示；已有图时不覆盖。
+        if (!elGrowth.innerHTML) {
+          elGrowth.style.display = "block";
+          elGrowth.innerHTML = '<div class="growth"><div class="growth-note">成长追踪加载失败，请稍后刷新重试。</div></div>';
+        }
+      });
   }
 
   function loadGrowthFor(role, roles) {
@@ -1908,7 +1978,7 @@
         var idx = Number(ev.currentTarget.getAttribute("data-i"));
         var p = points[idx] || {};
         var ex = p.expression || {};
-        var lines = [growthDate(p.created_at) + " · " + (p.role || "") + " · " +
+        var lines = [growthDate(p.created_at) + " · " + (p.role_label || p.role || "") + " · " +
                      p.total + " 分"];
         if (typeof ex.avg_speed === "number") { lines.push("语速 " + ex.avg_speed + " 字/分"); }
         if (typeof ex.fillers === "number") { lines.push("口头语 " + ex.fillers + " 次"); }
@@ -2207,12 +2277,21 @@
       liveActive = false;
       hidePending();
       elAnswerBox.value = text;   // 把你的话还回输入框
+      saveDraft();
       setStatus("err", e.message);
     }).then(function () {
       elSendBtn.disabled = false;
       elAnswerBox.disabled = false;
       elAnswerBox.focus();
     });
+  }
+
+  function draftKey() { return "aiq.draft:" + (SID || ""); }
+  function saveDraft() {
+    try { if (SID) { sessionStorage.setItem(draftKey(), elAnswerBox.value || ""); } } catch (e) { /* ignore */ }
+  }
+  function clearDraft() {
+    try { if (SID) { sessionStorage.removeItem(draftKey()); } } catch (e) { /* ignore */ }
   }
 
   function sendText() {
@@ -2223,6 +2302,7 @@
     setStatus("ok", "面试官正在思考…");   // 状态栏那条是给"看不见气泡"的时刻兜底的
     showPending(text);                     // ★ 先把你说的那句话画出来 —— 别等
     elAnswerBox.value = "";                // 输入框立刻清空，与"已经发出去了"一致
+    clearDraft();
     if (elLiveChk && elLiveChk.checked) {
       sendTextLive(text);                  // 流式分支自己负责收尾（按钮/输入框恢复）
       return;
@@ -2235,6 +2315,7 @@
       .catch(function (e) {
         hidePending();                 // 发失败了，别把那条"假消息"留在屏幕上
         elAnswerBox.value = text;      // 把你的话还回输入框 —— 不用重打
+        saveDraft();
         setStatus("err", e.message);
       })
       .then(function () {
@@ -2252,6 +2333,7 @@
     }
   });
   elSendBtn.addEventListener("click", sendText);
+  elAnswerBox.addEventListener("input", saveDraft);
 
   // ---------- 列表里的「结束面试」 ----------
   //
@@ -2260,7 +2342,9 @@
   // 照常出报告与评分，不是"从后台偷偷抹掉"。
 
   function endSession(sessionId, btn) {
-    if (!sessionId) { return; }
+    if (!sessionId || ending[sessionId]) { return; }
+    ending[sessionId] = true;
+    var originalLabel = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "正在收尾…"; }
     fetch("/api/interview/text", {
       method: "POST",
@@ -2269,12 +2353,14 @@
     }).then(function (r) { return r.json(); })
       .then(function (d) {
         if (d.error) { throw new Error(d.error); }
+        delete ending[sessionId];
         setStatus("ok", "已结束");
         refreshCurrentView();
       })
       .catch(function (e) {
+        delete ending[sessionId];
         setStatus("err", e.message);
-        if (btn) { btn.disabled = false; btn.textContent = "结束面试"; }
+        if (btn) { btn.disabled = false; btn.textContent = originalLabel || "结束面试"; }
       });
   }
 
@@ -2406,20 +2492,34 @@
   // 改变关键词或岗位会改变当前结果范围，因此清空勾选，避免误删筛选外记录。
   elHistSearch.addEventListener("input", function () {
     picked = {};
+    restoreScroll = false;
+    elHist.scrollTop = 0;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(function () { loadList({ reset: true }); }, 250);
   });
   elHistRole.addEventListener("change", function () {
     picked = {};
+    restoreScroll = false;
+    elHist.scrollTop = 0;
     loadList({ reset: true });
   });
   // 纯排序不会隐藏记录，保留用户已经勾选的项目。
   elHistSort.addEventListener("change", function () {
+    restoreScroll = false;
+    elHist.scrollTop = 0;
     loadList({ reset: true });
+  });
+  elHist.addEventListener("scroll", function () {
+    try { sessionStorage.setItem("histScroll:" + (location.search || ""), String(elHist.scrollTop)); } catch (e) { /* ignore */ }
   });
   elHistWrap.addEventListener("click", function (e) {
     if (e.target && e.target.id === "histMore") { loadList({ append: true }); }
   });
+  if (elHistError) {
+    elHistError.addEventListener("click", function (e) {
+      if (e.target && e.target.id === "histRetry") { loadList({ reset: true }); }
+    });
+  }
   var elEndText = document.getElementById("endTextBtn");
   if (elEndText) {
     elEndText.addEventListener("click", function () {
@@ -2434,6 +2534,12 @@
     document.title = "面试历史 · AI 模拟面试官";
     var h1sub = document.querySelector("header h1 .sub");
     if (h1sub) { h1sub.textContent = "面试历史"; }
+    try {
+      var init = new URLSearchParams(location.search);
+      if (init.get("q")) { elHistSearch.value = init.get("q"); }
+      if (init.get("sort")) { elHistSort.value = init.get("sort"); }
+      pendingRole = init.get("role") || "";
+    } catch (e) { /* ignore */ }
     // 列表模式下不启动对话轮询：那个 tick 会去拉"最近一场"并渲染对话，
     // 和列表抢同一个页面。两个视图二选一，是这里最省事也最不容易出错的划分。
     elMain.style.display = "none";
@@ -2454,6 +2560,10 @@
     if (SID) {
       // 刷新回来，或从历史里点进来：直接接着这一场说
       elComposer.style.display = "flex";
+      try {
+        var draft = sessionStorage.getItem(draftKey());
+        if (draft && !elAnswerBox.value) { elAnswerBox.value = draft; }
+      } catch (e) { /* ignore */ }
       tick();
       setInterval(tick, POLL_MS);   // 评分是后台算的，得轮询才看得到它出现
     } else {
