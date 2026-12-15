@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI 模拟面试官 · 对话记录</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b6ef6'/%3E%3Ccircle cx='16' cy='16' r='6' fill='white'/%3E%3C/svg%3E">
 <style>
   /* 全部样式内联：演示现场是手机热点，外网不一定通，不能依赖任何 CDN */
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -576,6 +577,9 @@
   .starter .resume-more { margin-top: 4px; }
   .starter .resume-more > summary { cursor: pointer; font-size: 13px; color: var(--brand); padding: 6px 0; }
   .starter .start-reason { font-size: 12.5px; color: var(--amber); margin: 2px 0 10px; }
+  .field-hint { margin-left: 8px; font-size: 12.5px; color: var(--ink-dim); }
+  .weak-cta { margin-left: auto; font-size: 12px; color: var(--brand); text-decoration: none; }
+  .weak-cta:hover { text-decoration: underline; }
   .btn:disabled, #startBtn:disabled { opacity: .45; cursor: default; }
   #answerBox:disabled { background: #f7f8fa; }
   .starter select {
@@ -935,10 +939,10 @@
 <div id="composer">
   <textarea id="answerBox" rows="1"
             placeholder="在这里输入你的回答，Ctrl+Enter 发送"></textarea>
-  <label id="liveWrap" title="边出字边合成语音（每轮会多几次 TTS 调用）"
+  <label id="liveWrap" title="边出字边播报；会多次调用语音合成"
          style="display:flex;align-items:center;gap:4px;font-size:12.5px;
                 color:var(--ink-dim);white-space:nowrap;cursor:pointer">
-    <input type="checkbox" id="liveChk">流式
+    <input type="checkbox" id="liveChk">边生成边播报
   </label>
   <button id="endTextBtn" type="button">结束</button>
   <button id="sendBtn">发送</button>
@@ -997,6 +1001,7 @@
   var searchTimer = null;
   var pendingRole = "";
   var restoreScroll = true;
+  var statusNotice = "";
   // 批量删除进行中：5 秒自动刷新会重建列表，别让 updateToolbar 把按钮文案/禁用态
   // 在半路改回去。
   var batchBusy = false;
@@ -1717,7 +1722,8 @@
       .then(function (d) {
         if (seq !== listRequestSeq) { return; }
         listLoading = false;
-        setStatus("ok", "已连接");
+        setStatus("ok", statusNotice || "已连接");
+        statusNotice = "";
         hideHistError();
         var page = d && Array.isArray(d.sessions) ? d.sessions : [];
         var next = append ? historyItems.concat(page) : page;
@@ -1893,10 +1899,18 @@
     svg += '<text x="' + xs(points.length - 1) + '" y="' + (ys(last.total) - 10) +
       '" text-anchor="end" font-size="12" font-weight="600" fill="var(--ink)">' +
       esc(last.total) + '</text>';
-    svg += '<text x="' + xs(0) + '" y="' + (H - 6) + '" text-anchor="start" ' +
-      'font-size="10" fill="var(--ink-dim)">' + growthDate(points[0].created_at) + '</text>' +
-      '<text x="' + xs(points.length - 1) + '" y="' + (H - 6) + '" text-anchor="end" ' +
-      'font-size="10" fill="var(--ink-dim)">' + growthDate(last.created_at) + '</text>';
+    var step = Math.max(1, Math.ceil(points.length / 8));
+    var labeledLast = false;
+    for (var li = 0; li < points.length; li += step) {
+      var anchor = li === 0 ? "start" : (li === points.length - 1 ? "end" : "middle");
+      svg += '<text x="' + xs(li) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '" ' +
+        'font-size="9" fill="var(--ink-dim)">' + growthDate(points[li].created_at) + '</text>';
+      if (li === points.length - 1) { labeledLast = true; }
+    }
+    if (!labeledLast) {
+      svg += '<text x="' + xs(points.length - 1) + '" y="' + (H - 6) + '" text-anchor="end" ' +
+        'font-size="9" fill="var(--ink-dim)">' + growthDate(last.created_at) + '</text>';
+    }
     svg += '</svg>';
 
     var html = '<div class="growth">' +
@@ -1912,7 +1926,12 @@
       d.deltas.dimensions.forEach(function (dim) {
         bits.push(dim.name + " " + (dim.delta > 0 ? "+" : "") + dim.delta);
       });
-      html += '<div class="growth-note">较上一场：' + bits.map(esc).join(" · ") + '</div>';
+      var prev = points[points.length - 2] || {};
+      var prevLabel = prev.total !== undefined
+        ? "（" + growthDate(prev.created_at) + "，" + esc(prev.rounds) + " 轮 " + esc(prev.total) + " 分）"
+        : "";
+      html += '<div class="growth-note">较上一场' + prevLabel + '：' +
+        bits.map(esc).join(" · ") + '</div>';
     } else {
       html += '<div class="growth-note">再完成一场带评分的面试，就能看到与上一场的维度对比。</div>';
     }
@@ -1931,10 +1950,20 @@
         var meta = "出现 " + w.times_seen + " 次";
         if (w.last_seen) meta += " · 最近 " + w.last_seen;
         if (w.next_review) meta += " · 下次 " + w.next_review;
+        var dueLabel = "该复习";
+        if (w.due && w.next_review) {
+          var nd = new Date(String(w.next_review) + "T00:00:00");
+          if (!isNaN(nd.getTime())) {
+            var overdue = Math.floor((Date.now() - nd.getTime()) / 86400000);
+            if (overdue > 0) { dueLabel = "已逾期 " + overdue + " 天"; }
+          }
+        }
+        var practiceHref = "/text" + (role ? "?role=" + encodeURIComponent(role) : "");
         html += '<div class="weak-item">' +
           '<div class="weak-top"><span class="weak-dim">' + esc(w.dimension) + '</span>' +
-            (w.due ? '<span class="weak-due">该复习</span>' : '') +
+            (w.due ? '<span class="weak-due">' + esc(dueLabel) + '</span>' : '') +
             (w.improved ? '<span class="weak-ok">已改善</span>' : '') +
+            '<a class="weak-cta" href="' + practiceHref + '">再练一场</a>' +
           '</div>' +
           '<div class="weak-text">' + esc(w.text) + '</div>' +
           '<div class="weak-meta">' + esc(meta) + '</div>' +
@@ -2043,6 +2072,11 @@
   // 压力档位（2026-10-19）：必须与云端 llm_service.PRESSURE_LEVELS 及
   // skills/next_question.json 的 pressure 键一字不差；默认「标准」。
   var PRESSURES = ["温和", "标准", "压力"];
+  var PRESSURE_HINTS = {
+    "温和": "少打断、多给台阶",
+    "标准": "正常追问节奏",
+    "压力": "追问更紧、少给台阶"
+  };
 
   // 目标问答轮数（2026-11-01）：报告在第 N+1 次回答后出。演示 5~6 轮，
   // 正式面试可用 15~30；服务端会夹到 [4,30]。
@@ -2096,10 +2130,11 @@
     }
 
     html += '<label>面试岗位 <select id="roleSel">' + opts + "</select></label>" +
-      '<label>压力档位 <select id="pressureSel">' + popts + "</select></label>" +
+      '<label>压力档位 <select id="pressureSel">' + popts +
+        '</select><span class="field-hint" id="pressureHint"></span></label>' +
       '<label>面试轮数 <select id="roundsSel">' + ropts + "</select>" +
         '<span style="margin-left:8px;font-size:12.5px;color:var(--ink-dim)">' +
-        "问答轮数；报告会在第 N+1 次回答后出</span></label>" +
+        "目标轮数；答满后再答一次出报告</span></label>" +
       (unfinished.length
         ? '<div class="start-reason">先结束上面 ' + unfinished.length + ' 场未完成的面试，才能开始新的一场。</div>'
         : '') +
@@ -2107,6 +2142,20 @@
       (unfinished.length ? " disabled" : "") + ">开始面试</button></div>";
 
     elStarter.innerHTML = html;
+    var psel0 = document.getElementById("pressureSel");
+    var phint = document.getElementById("pressureHint");
+    function updatePressureHint() {
+      if (psel0 && phint) { phint.textContent = PRESSURE_HINTS[psel0.value] || ""; }
+    }
+    updatePressureHint();
+    if (psel0) { psel0.addEventListener("change", updatePressureHint); }
+    try {
+      var qRole = new URLSearchParams(location.search).get("role");
+      var rsel0 = document.getElementById("roleSel");
+      if (qRole && rsel0 && [].some.call(rsel0.options, function (o) { return o.value === qRole; })) {
+        rsel0.value = qRole;
+      }
+    } catch (e) { /* ignore */ }
     if (!unfinished.length) {
       document.getElementById("startBtn").addEventListener("click", startText);
     }
@@ -2255,7 +2304,7 @@
               if (payload.text) {
                 spoken += payload.text;
                 liveSetBubble(spoken);
-                setStatus("ok", "流式第 " + liveCount + " 句（" + spoken.length + " 字）");
+                setStatus("ok", "播报第 " + liveCount + " 句（" + spoken.length + " 字）");
                 console.log("[live] 第 " + liveCount + " 句:", payload.text);
               }
               if (payload.audio) { liveEnqueueAudio(payload.audio); }
@@ -2491,14 +2540,18 @@
 
   // 改变关键词或岗位会改变当前结果范围，因此清空勾选，避免误删筛选外记录。
   elHistSearch.addEventListener("input", function () {
+    var cleared = Object.keys(picked).length;
     picked = {};
+    if (cleared) { statusNotice = "筛选变化，已清除 " + cleared + " 项勾选"; }
     restoreScroll = false;
     elHist.scrollTop = 0;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(function () { loadList({ reset: true }); }, 250);
   });
   elHistRole.addEventListener("change", function () {
+    var cleared = Object.keys(picked).length;
     picked = {};
+    if (cleared) { statusNotice = "筛选变化，已清除 " + cleared + " 项勾选"; }
     restoreScroll = false;
     elHist.scrollTop = 0;
     loadList({ reset: true });
