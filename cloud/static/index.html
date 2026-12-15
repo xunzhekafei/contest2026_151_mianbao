@@ -14,13 +14,14 @@
     --card:      #ffffff;
     --line:      #e2e8f2;
     --ink:       #182033;
-    --ink-dim:   #66748a;
-    --brand:     #3b6ef6;
+    /* 小字号文本对比度按 WCAG AA ≥ 4.5:1 校过（白底 / 浅色底均通过） */
+    --ink-dim:   #566377;
+    --brand:     #2554d8;
     --brand-2:   #7c4dff;
     --brand-dim: #edf2ff;
-    --teal:      #0f9d9a;
+    --teal:      #0b7472;
     --teal-dim:  #e6f7f6;
-    --amber:     #c2740a;
+    --amber:     #8a5206;
     --amber-dim: #fff4e2;
     --ok:        #22c55e;
     --warn:      #f59e0b;
@@ -28,6 +29,40 @@
   }
 
   html, body { height: 100%; }
+
+  /* 键盘焦点：统一 2px 品牌色外圈；鼠标点击不显示焦点圈 */
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* 只给屏幕阅读器的文本 */
+  .sr-only {
+    position: absolute !important;
+    width: 1px !important; height: 1px !important;
+    padding: 0 !important; margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  .skip-link {
+    position: fixed; top: -60px; left: 12px; z-index: 100;
+    background: var(--brand); color: #fff;
+    padding: 10px 14px; border-radius: 8px;
+    font-size: 14px; text-decoration: none;
+  }
+  .skip-link:focus { top: 12px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+    html, main { scroll-behavior: auto !important; }
+  }
 
   body {
     background:
@@ -153,8 +188,8 @@
     color: #fff;
     user-select: none;
   }
-  .row.assistant .avatar { background: linear-gradient(135deg, #4f8bff, #2f6df6); }
-  .row.user      .avatar { background: linear-gradient(135deg, #94a3b8, #64748b); }
+  .row.assistant .avatar { background: linear-gradient(135deg, #3a68e6, var(--brand)); }
+  .row.user      .avatar { background: linear-gradient(135deg, #64748b, #475569); }
 
   .bubble-col { max-width: 76%; min-width: 0; }
   .row.user .bubble-col { align-items: flex-end; display: flex; flex-direction: column; }
@@ -221,14 +256,18 @@
     transform: translateY(-1px);
   }
   .card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .card-title { font-size: 15px; font-weight: 600; }
+  .card-title { font-size: 15px; font-weight: 600; margin: 0; }
   .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
     font-size: 13px;
     text-decoration: none;
     color: #fff;
-    background: linear-gradient(135deg, #5a8dff, var(--brand));
+    background: linear-gradient(135deg, #3a68e6, var(--brand));
     border-radius: 9px;
-    padding: 5px 13px;
+    padding: 0 14px;
     white-space: nowrap;
     box-shadow: 0 4px 12px rgba(59,110,246,.24);
     transition: filter .15s ease, transform .15s ease, box-shadow .15s ease;
@@ -239,7 +278,7 @@
     box-shadow: none;
   }
   .btn:hover {
-    filter: brightness(1.04);
+    filter: brightness(0.95);
     transform: translateY(-1px);
     box-shadow: 0 6px 16px rgba(59,110,246,.3);
   }
@@ -252,10 +291,7 @@
     font-size: 27px;
     font-weight: 800;
     margin-right: 3px;
-    background: linear-gradient(135deg, var(--brand), var(--brand-2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--brand);
   }
   .dims { display: grid; gap: 11px; }
   .dim-top { display: flex; justify-content: space-between; font-size: 13px; }
@@ -279,10 +315,14 @@
 
   /* ---------- 顶栏的历史入口 ---------- */
   .hlink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
     font-size: 13px;
     color: var(--brand);
     text-decoration: none;
-    padding: 4px 10px;
+    padding: 0 12px;
     border-radius: 8px;
     background: var(--brand-dim);
     white-space: nowrap;
@@ -339,17 +379,18 @@
     gap: 10px;
   }
   .sess-pick {
-    flex: 0 0 20px;
-    width: 20px;
+    flex: 0 0 44px;
+    width: 44px;
+    min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 0;
+    margin: 0 0 0 -10px;
     cursor: pointer;
   }
   .sess-pick input {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     margin: 0;
     accent-color: var(--brand);
     cursor: pointer;
@@ -373,17 +414,21 @@
   /* 非历史页的未完成场次仍保留原有行内操作。 */
   .sess-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
   .endbtn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px;
     font: inherit; font-size: 12.5px; color: var(--ink-dim);
     background: #fff; border: 1px solid var(--line); border-radius: 8px;
-    padding: 4px 12px; cursor: pointer;
+    padding: 0 14px; cursor: pointer;
   }
   .endbtn:hover { border-color: var(--brand); color: var(--brand); }
   .endbtn:disabled { opacity: .5; cursor: default; }
   /* 删除按钮只在顶部批量操作区出现；文字演练的未完成场次列表保留原删除入口。 */
   .delbtn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px;
     font: inherit; font-size: 12.5px; color: #b42318;
     background: #fff; border: 1px solid #f0c4c0; border-radius: 8px;
-    padding: 4px 12px; cursor: pointer; margin-left: 8px;
+    padding: 0 14px; cursor: pointer; margin-left: 8px;
   }
   .delbtn:hover { background: #fff5f4; border-color: #b42318; }
   .delbtn:disabled { opacity: .5; cursor: default; }
@@ -400,9 +445,10 @@
     border-radius: 10px;
   }
   .hist-all {
-    display: flex; align-items: center; gap: 6px;
+    display: flex; align-items: center; gap: 6px; min-height: 44px;
     font-size: 13px; color: var(--ink-dim); cursor: pointer;
   }
+  .hist-all input { width: 18px; height: 18px; accent-color: var(--brand); }
   .hist-toolbar .delbtn { margin-left: auto; }
 
   /* ---------- 发送中的临时气泡 ---------- */
@@ -427,7 +473,9 @@
      第一眼要看的；复盘是"我准备细看"时才展开的东西。
      用原生 <details> —— 不需要一行 JS，也不会和卡片"整块重建"的渲染方式打架。 */
   .pq { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
-  .pq > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); }
+  .pq > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); padding: 11px 0; }
+  .pq > summary h3,
+  .expr > summary h3 { display: inline; font: inherit; margin: 0; color: inherit; }
   .pq[open] > summary { margin-bottom: 8px; }
   .pq-item { padding: 9px 0; border-top: 1px dashed var(--line); }
   .pq-item:first-of-type { border-top: none; padding-top: 2px; }
@@ -447,7 +495,7 @@
   /* 默认展开：它只有几行，且和评分并列构成"这一场怎么样"的完整画面。
      与逐题复盘（内容建议）分开：这一节只管"怎么说"，不管"说什么"。 */
   .expr { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
-  .expr > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); }
+  .expr > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); padding: 11px 0; }
   .expr[open] > summary { margin-bottom: 8px; }
   .expr-sum { font-size: 13px; line-height: 1.6; }
   .expr-detail {
@@ -493,15 +541,29 @@
   .growth-role {
     margin-left: auto; font: inherit; font-size: 12.5px; color: var(--ink-dim);
     background: var(--card); border: 1px solid var(--line); border-radius: 8px;
-    padding: 3px 8px;
+    padding: 3px 8px; min-height: 44px;
   }
   .growth-chart { position: relative; margin-top: 10px; }
   .growth-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
   .growth-tip {
     position: absolute; pointer-events: none; display: none; z-index: 2;
     background: var(--ink); color: #fff; font-size: 12px; line-height: 1.5;
-    border-radius: 8px; padding: 6px 9px; white-space: nowrap;
+    border-radius: 8px; padding: 6px 9px;
+    max-width: min(280px, calc(100% - 8px));
+    white-space: normal; text-align: center;
     transform: translate(-50%, -112%);
+  }
+  .growth-tip.below { transform: translate(-50%, 12%); }
+  /* 图上坐标轴 / 日期 / 末点分值：在 390px 手机上按 viewBox 缩放后仍 ≥ 10px */
+  .growth-chart .g-axis { font-size: 11px; }
+  .growth-chart .g-tick { font-size: 10px; }
+  .growth-chart .g-label { font-size: 13px; }
+  .growth-chart .gpt { cursor: pointer; }
+  .growth-chart .gpt:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  @media (max-width: 600px) {
+    .growth-chart .g-axis { font-size: 22px; }
+    .growth-chart .g-tick { font-size: 22px; }
+    .growth-chart .g-label { font-size: 24px; }
   }
   .growth-note { font-size: 12.5px; color: var(--ink-dim); margin-top: 8px; line-height: 1.6; }
   .growth-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -534,7 +596,7 @@
   .weak-text { font-size: 13px; margin-top: 4px; line-height: 1.55; }
   .weak-meta { font-size: 12px; color: var(--ink-dim); margin-top: 3px; }
   .growth details { margin-top: 10px; }
-  .growth summary { cursor: pointer; font-size: 12.5px; color: var(--brand); }
+  .growth summary { cursor: pointer; font-size: 12.5px; color: var(--brand); padding: 11px 0; }
   .growth table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
   .growth th, .growth td {
     padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: center;
@@ -575,7 +637,7 @@
   .starter .resume p { font-size: 13px; color: var(--ink-dim); margin: 0 0 10px; line-height: 1.6; }
   .starter .sess { margin-bottom: 8px; }
   .starter .resume-more { margin-top: 4px; }
-  .starter .resume-more > summary { cursor: pointer; font-size: 13px; color: var(--brand); padding: 6px 0; }
+  .starter .resume-more > summary { cursor: pointer; font-size: 13px; color: var(--brand); padding: 11px 0; }
   .starter .start-reason { font-size: 12.5px; color: var(--amber); margin: 2px 0 10px; }
   .field-hint { margin-left: 8px; font-size: 12.5px; color: var(--ink-dim); }
   .weak-cta { margin-left: auto; font-size: 12px; color: var(--brand); text-decoration: none; }
@@ -585,7 +647,7 @@
   .starter select {
     font: inherit; font-size: 14px; color: var(--ink); background: #fff;
     border: 1px solid var(--line); border-radius: 10px;
-    padding: 8px 10px; margin-left: 8px;
+    padding: 8px 10px; margin-left: 8px; min-height: 44px;
   }
   /* 输入条：固定在底部。**只有文字演练才显示**（见脚本里的 startText/sendText）。 */
   #endTextBtn {
@@ -595,8 +657,9 @@
   }
   #endTextBtn:hover { color: var(--brand); border-color: var(--brand); }
   .report-jump {
+    display: inline-flex; align-items: center; min-height: 44px;
     font: inherit; font-size: 12px; color: var(--brand); background: transparent;
-    border: 0; padding: 0; margin-left: 6px; cursor: pointer; text-decoration: underline;
+    border: 0; padding: 0 6px; margin-left: 4px; cursor: pointer; text-decoration: underline;
   }
   #composer {
     position: fixed; left: 0; right: 0; bottom: 0;
@@ -612,7 +675,10 @@
     border: 1px solid var(--line); border-radius: 12px;
     padding: 9px 12px; resize: none; height: 44px; max-height: 150px;
   }
-  #answerBox:focus { outline: none; border-color: var(--brand); }
+  #answerBox:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37,84,216,.14); }
+  #answerBox:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  #liveWrap { min-height: 44px; padding: 0 4px; }
+  #liveWrap input { width: 18px; height: 18px; accent-color: var(--brand); }
   #sendBtn {
     font: inherit; font-size: 14px; color: #fff; background: var(--brand);
     border: none; border-radius: 12px; padding: 12px 20px; cursor: pointer;
@@ -628,18 +694,19 @@
   #jump {
     position: fixed;
     right: 26px; bottom: 26px;
-    background: linear-gradient(135deg, #5a8dff, var(--brand));
+    min-height: 44px;
+    background: var(--brand);
     color: #fff;
     border: none;
     border-radius: 999px;
-    padding: 9px 17px;
+    padding: 0 18px;
     font-size: 13px;
     font-family: inherit;
     cursor: pointer;
     box-shadow: 0 5px 16px rgba(47,109,246,.34);
     display: none;
   }
-  #jump:hover { filter: brightness(1.06); }
+  #jump:hover { filter: brightness(0.95); }
 
   /* ---------- 历史页检索 / 筛选 / 排序 ---------- */
   .hist-count { font-size: 12.5px; color: var(--ink-dim); margin: 8px 0 4px; }
@@ -649,14 +716,18 @@
     background: #fff5f4; color: #b42318; font-size: 13px;
   }
   .hist-retry {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px;
     font: inherit; font-size: 12.5px; color: var(--brand); background: #fff;
-    border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px;
+    border: 1px solid var(--line); border-radius: 8px; padding: 0 14px;
     cursor: pointer;
   }
   .hist-more-wrap { display: flex; justify-content: center; margin: 16px 0 8px; }
   .hist-more {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px;
     font: inherit; font-size: 13px; color: var(--brand); background: #fff;
-    border: 1px solid var(--line); border-radius: 10px; padding: 9px 18px;
+    border: 1px solid var(--line); border-radius: 10px; padding: 0 18px;
     cursor: pointer;
   }
   .hist-more:hover { border-color: var(--brand); background: var(--brand-dim); }
@@ -683,6 +754,7 @@
   .hist-field select {
     width: 100%;
     min-width: 0;
+    min-height: 44px;
     font: inherit;
     font-size: 13px;
     color: var(--ink);
@@ -692,14 +764,31 @@
     padding: 9px 11px;
     outline: none;
   }
-  .hist-field input::placeholder { color: #9aa5b5; }
+  .hist-field input::placeholder { color: #657183; }
   .hist-field input:focus,
   .hist-field select:focus {
     border-color: var(--brand);
-    box-shadow: 0 0 0 3px rgba(59,110,246,.10);
+    box-shadow: 0 0 0 3px rgba(37,84,216,.14);
+  }
+  .hist-field input:focus-visible,
+  .hist-field select:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   /* ---------- 报告打印：A4 ---------- */
+  /* 屏幕上的历史标题只给读屏；打印时变成纸面标题 */
+  .print-history-title {
+    position: absolute !important;
+    width: 1px !important; height: 1px !important;
+    padding: 0 !important; margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+  .note-print,
+  #printEmpty { display: none; }
   @page {
     size: A4;
     margin: 16mm 15mm;
@@ -723,7 +812,8 @@
     #starter,
     #pending,
     #composer,
-    #jump {
+    #jump,
+    #printEmpty {
       display: none !important;
     }
     main {
@@ -739,6 +829,54 @@
     body.has-report #main {
       display: block !important;
     }
+    /* 历史页：打印当前筛选后的列表（不打印筛选栏、勾选框和操作按钮） */
+    body.view-history #hist { display: block !important; }
+    body.view-history #hist .print-history-title {
+      position: static !important;
+      width: auto !important; height: auto !important;
+      padding: 0 !important; margin: 0 0 8px !important;
+      overflow: visible !important; clip: auto !important;
+      white-space: normal !important;
+      font-size: 16pt; line-height: 1.4; color: #111 !important;
+    }
+    body.view-history #histControls,
+    body.view-history #histToolbar,
+    body.view-history #histError,
+    body.view-history #growth,
+    body.view-history .hist-more-wrap,
+    body.view-history .sess-pick,
+    body.view-history .sess-row-actions,
+    body.view-history .sess-actions {
+      display: none !important;
+    }
+    body.view-history .sess-row-select,
+    body.view-history .sess-row-main { display: block !important; }
+    body.view-history .sess,
+    body.view-history .sess:hover {
+      box-shadow: none !important;
+      transform: none !important;
+      border: 1px solid #d5dbe5 !important;
+      border-left: 3px solid transparent !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    body.view-history #histCount {
+      display: block !important;
+      margin: 0 0 8px;
+      color: #444 !important;
+    }
+    /* 文字演练还没开始：不再打印空白页，给一行说明 */
+    body.view-text:not(.has-session) #printEmpty {
+      display: block !important;
+      margin: 24px 0; color: #444; font-size: 12pt;
+    }
+    /* 屏幕提示语与打印提示语二选一（打印时不出现"见上方"） */
+    .note-screen { display: none !important; }
+    .note-print { display: inline !important; }
+    /* 展开的详情在纸面上没有三角标记 */
+    .report-card details > summary { list-style: none; }
+    .report-card details > summary::-webkit-details-marker { display: none; }
+    .report-card details > summary h3 { display: inline; font: inherit; margin: 0; }
     .wrap {
       width: 100% !important;
       max-width: none !important;
@@ -806,6 +944,12 @@
     .report-card details:not([open]) > :not(summary) {
       display: block !important;
     }
+    /* Chromium 会把折起的 <details> 内容放进 content-visibility:hidden 的
+       ::details-content 里，仅给子元素设 display:block 还不够 —— 这里显式展开 */
+    .report-card details::details-content {
+      content-visibility: visible !important;
+      display: block !important;
+    }
     .report-card details > summary {
       color: #111 !important;
     }
@@ -848,6 +992,12 @@
 </head>
 <body>
 
+<a class="skip-link" id="skipLink" href="#main">跳到主要内容</a>
+<!-- 屏幕阅读器实时播报区：状态 / 报错 / 新消息（视觉上隐藏） -->
+<div id="srStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="srAlert" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
+<div id="srMessages" class="sr-only" aria-live="polite" aria-atomic="false"></div>
+
 <header>
   <h1>AI 模拟面试官<span class="sub">对话记录</span></h1>
   <span class="badge grey" id="roleBadge" style="display:none"></span>
@@ -869,7 +1019,7 @@
   </div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
   <div class="wrap" id="wrap">
     <div class="empty">
       <div class="big">🎙️</div>
@@ -893,7 +1043,8 @@
      与上面那个 <main> 是**二选一显示**的：脚本按 location.pathname 决定露哪一个。
      刻意不复用同一个容器 —— 两者的滚动、空态、轮询行为都不一样，
      塞在一起只会让两边都变难读。 -->
-<main id="hist" style="display:none">
+<main id="hist" style="display:none" tabindex="-1">
+  <h2 class="print-history-title">面试历史</h2>
   <!-- 成长追踪（2026-10-27）：总分走势 + 最近两场维度对比 + 薄弱点。 -->
   <div class="wrap" id="growth" style="display:none"></div>
   <!-- 历史会话检索：控件独立于列表 DOM，5 秒自动刷新时不会被重建。 -->
@@ -926,18 +1077,21 @@
     <label class="hist-all"><input type="checkbox" id="histAll"> 全选当前列表</label>
     <button type="button" class="delbtn" id="histDelBtn" disabled>删除选中</button>
   </div>
-  <div class="wrap hist-count" id="histCount" style="display:none"></div>
+  <div class="wrap hist-count" id="histCount" style="display:none" aria-live="polite"></div>
   <div class="wrap hist-error" id="histError" style="display:none"></div>
   <div class="wrap" id="histWrap"></div>
 </main>
 
 <!-- 文字演练的开场面板（/text，还没开始时显示）：选岗位 → 开始。
      与 #main 二选一显示 —— 开始之后它就让位给消息区。 -->
-<div class="wrap" id="starter" style="display:none"></div>
+<div class="wrap" id="starter" style="display:none" tabindex="-1"></div>
+
+<!-- 打印 /text 开场页时的替代说明（屏幕上永远隐藏） -->
+<div class="wrap" id="printEmpty">当前没有可打印的对话内容。请先开始或打开一场面试后再打印。</div>
 
 <!-- 文字演练的输入条（/text，面试进行中显示）。固定底部，见 CSS。 -->
 <div id="composer">
-  <textarea id="answerBox" rows="1"
+  <textarea id="answerBox" rows="1" aria-label="你的回答"
             placeholder="在这里输入你的回答，Ctrl+Enter 发送"></textarea>
   <label id="liveWrap" title="边出字边播报；会多次调用语音合成"
          style="display:flex;align-items:center;gap:4px;font-size:12.5px;
@@ -960,6 +1114,10 @@
   var elWrap   = document.getElementById("wrap");
   var elDot    = document.getElementById("dot");
   var elStatus = document.getElementById("statusText");
+  var elSrStatus = document.getElementById("srStatus");
+  var elSrAlert  = document.getElementById("srAlert");
+  var elSrMessages = document.getElementById("srMessages");
+  var elSkipLink = document.getElementById("skipLink");
   var elRole   = document.getElementById("roleBadge");
   var elRound  = document.getElementById("roundBadge");
   var elDone   = document.getElementById("doneBadge");
@@ -1022,6 +1180,25 @@
   var SID = "";
   try { SID = new URLSearchParams(location.search).get("session_id") || ""; } catch (e) { SID = ""; }
 
+  var printOpened = [];
+  if (window.addEventListener) {
+    // 打印前展开报告卡片里的所有 <details>，打印完恢复原状（兼容不支持
+    // ::details-content 的浏览器，也确保逐题复盘/表达状态真的印出来）
+    window.addEventListener("beforeprint", function () {
+      printOpened = [];
+      var ds = document.querySelectorAll(".report-card details");
+      for (var pi = 0; pi < ds.length; pi++) {
+        if (!ds[pi].open) { printOpened.push(ds[pi]); ds[pi].open = true; }
+      }
+    });
+    window.addEventListener("afterprint", function () {
+      for (var pi2 = 0; pi2 < printOpened.length; pi2++) {
+        try { printOpened[pi2].open = false; } catch (e) { /* ignore */ }
+      }
+      printOpened = [];
+    });
+  }
+
   var lastKey     = null;  // 内容指纹：没变就整轮跳过，不做任何 DOM 操作
   var stickBottom = true;  // 用户往上翻时置 false，就不再强行拉回底部
   var curSession  = null;  // 当前正在展示的 session_id
@@ -1044,10 +1221,47 @@
     return elMain.scrollHeight - elMain.scrollTop - elMain.clientHeight < 80;
   }
 
+  var lastStatusAnnounced = "";
   function setStatus(state, text) {
     elDot.className = "dot" + (state ? " " + state : "");
     elStatus.textContent = text;
+    // 读屏播报：错误走 assertive，其余状态只在文字变化时报一次（"已连接"每 2 秒
+    // 轮询都会重写，不能每轮都打断用户）。
+    if (state === "err") {
+      if (elSrAlert) { elSrAlert.textContent = ""; elSrAlert.textContent = String(text || ""); }
+    } else if (elSrStatus && text !== lastStatusAnnounced) {
+      lastStatusAnnounced = text;
+      elSrStatus.textContent = String(text || "");
+    }
   }
+
+  function announceMessages(list) {
+    if (!elSrMessages || !list || !list.length) { return; }
+    var parts = [];
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i] || {};
+      var who = m.role === "user" ? "候选人" : "面试官";
+      var text = String(m.content || "").replace(/\s+/g, " ").trim();
+      if (text.length > 140) { text = text.slice(0, 140) + "…"; }
+      parts.push(who + "：" + text);
+    }
+    elSrMessages.textContent = parts.join(" ");
+  }
+
+  function announceReportReady(d) {
+    if (!elSrStatus || !d) { return; }
+    var score = d.score || null;
+    var key = (d.session_id || "") + "|" + (d.is_finished ? "1" : "0") + "|" +
+              (score && typeof score.total === "number" ? score.total : "");
+    if (!d.is_finished || key === lastReportAnnounced) { return; }
+    lastReportAnnounced = key;
+    if (score && typeof score.total === "number") {
+      elSrStatus.textContent = "面试报告已生成，总分 " + score.total + " 分";
+    } else {
+      elSrStatus.textContent = "面试报告已生成";
+    }
+  }
+  var lastReportAnnounced = "";
 
   function showEmpty() {
     document.body.classList.remove("has-report");
@@ -1080,14 +1294,15 @@
     var html =
       '<div class="report-card">' +
         '<div class="card-head">' +
-          '<span class="card-title">面试报告</span>' +
+          '<h2 class="card-title">面试报告</h2>' +
           '<span class="spacer"></span>' +
           '<a class="btn" href="/api/export/' + sid + '?format=pdf">下载 PDF</a>' +
           '<a class="btn ghost" href="/api/export/' + sid + '?format=md">Markdown</a>' +
           '<a class="btn ghost" href="/api/export/' + sid + '?format=json">JSON</a>' +
         '</div>' +
-        '<div class="card-note">本场共 ' + rounds +
-          ' 轮问答。报告正文在上方最后一条「面试官」消息。' +
+        '<div class="card-note"><span class="note-screen">本场共 ' + rounds +
+          ' 轮问答。报告正文在上方最后一条「面试官」消息。</span>' +
+          '<span class="note-print">本场共 ' + rounds + ' 轮问答。</span>' +
           '<button type="button" class="report-jump" id="reportJump">跳到报告正文</button></div>';
 
     var s = d.score;
@@ -1132,7 +1347,7 @@
         for (var k in fd) { if (Object.prototype.hasOwnProperty.call(fd, k)) detailMap[k] = (detailMap[k] || 0) + fd[k]; }
       }
       var sum = function (arr) { return arr.reduce(function (a, b) { return a + b; }, 0); };
-      html += '<details class="expr"><summary>表达状态</summary>';
+      html += '<details class="expr"><summary><h3>表达状态</h3></summary>';
       var bits = [];
       if (speeds.length) {
         bits.push("平均语速 <b>" + Math.round(sum(speeds) / speeds.length) + "</b> 字/分（参考 200~260）");
@@ -1164,7 +1379,7 @@
     // 与逐题复盘一样默认折起来；老数据没有这个字段时整块不出现。
     var notes = d && d.notes;
     if (notes && notes.length) {
-      html += '<details class="pq"><summary>面试笔记（' + notes.length + ' 轮）</summary>';
+      html += '<details class="pq"><summary><h3>面试笔记（' + notes.length + ' 轮）</h3></summary>';
       for (var ni = 0; ni < notes.length; ni++) {
         var entry = notes[ni] || {};
         var nt = entry.note || {};
@@ -1203,7 +1418,7 @@
         ? '逐题复盘（' + pq.length + ' 题）'
         : '逐题复盘（生成中 ' + pq.length + ' 题…）';
       html += '<details class="pq"' + ((pqFinal && pqFinal.length) ? '' : ' open') +
-              '><summary>' + pqLabel + '</summary>';
+              '><summary><h3>' + pqLabel + '</h3></summary>';
       for (var j = 0; j < pq.length; j++) {
         var q = pq[j] || {};
         html +=
@@ -1266,6 +1481,7 @@
     // 对照：#doneBadge 那类是在 HTML 上写 `style="display:none"`，清除行内样式
     // 就能恢复默认 —— 同一个写法，隐藏方式不同，结果完全相反。
     elReport.style.display = "block";
+    announceReportReady(d);
   }
 
   // ---------- 渲染 ----------
@@ -1328,6 +1544,7 @@
 
     // 换了一场面试（或历史被清空/回退）：整体重建，这批不播入场动画
     if (d.session_id !== curSession || msgs.length < renderedCount) {
+      var switched = !!curSession && curSession !== d.session_id;
       var html = "";
       for (var i = 0; i < msgs.length; i++) { html += makeRow(msgs[i], false); }
       elWrap.innerHTML = html;
@@ -1335,6 +1552,9 @@
       curSession = d.session_id;
       markFinalReportRow(d);
       toBottom();
+      if (switched && elSrMessages) {
+        elSrMessages.textContent = "已切换到另一场面试，共 " + msgs.length + " 条消息";
+      }
       return;
     }
 
@@ -1350,10 +1570,15 @@
       for (var k = 0; k < olds.length; k++) { olds[k].classList.remove("new"); }
 
       var frag = "";
-      for (var j = renderedCount; j < msgs.length; j++) { frag += makeRow(msgs[j], true); }
+      var fresh = [];
+      for (var j = renderedCount; j < msgs.length; j++) {
+        frag += makeRow(msgs[j], true);
+        fresh.push(msgs[j]);
+      }
       elWrap.insertAdjacentHTML("beforeend", frag);
       renderedCount = msgs.length;
       markFinalReportRow(d);
+      announceMessages(fresh);
       // 同 elReport：`#jump` 也是被 CSS 藏起来的，必须给具体值。
       // 这个 bug 比报告卡片更早 —— "有新消息 ↓"按钮从写出来那天起就没显示过。
       if (wantBottom) { toBottom(); } else { elJump.style.display = "inline-block"; }
@@ -1445,7 +1670,7 @@
   // `withEnd` 为真且这场没结束时，显示「结束面试」按钮。
   // `withDelete` 为真时，显示单条「删除记录」按钮（文字演练的未结束列表沿用）。
   // `withSelect` 为真时，复选框独立放在卡片左侧；历史页删除统一使用顶部工具条。
-  function sessItem(s, base, withEnd, withDelete, withSelect) {
+  function sessItem(s, base, withEnd, withDelete, withSelect, pickIndex) {
     var link = sessLink(s, base);
     var actions = "";
     var sid = esc(s.session_id || "");
@@ -1461,9 +1686,22 @@
     }
 
     if (withSelect) {
+      // 每条复选框要有**可区分的**名字：岗位 + 时间 + 轮次 + 分数 + 首句摘录 + 序号
+      var pickLabel = "选择记录";
+      if (pickIndex) { pickLabel += "第 " + pickIndex + " 条"; }
+      pickLabel += "：" + (s.role_label || s.role || "面试");
+      var ts = s.updated_at || s.created_at || s.mtime;
+      if (ts) { pickLabel += " · " + fmtTime(ts); }
+      pickLabel += " · " + (s.rounds || 0) + " 轮";
+      if (typeof s.score_total === "number") { pickLabel += " · " + s.score_total + " 分"; }
+      if (s.first_answer) {
+        var excerpt = String(s.first_answer).replace(/\s+/g, " ").trim();
+        if (excerpt.length > 16) { excerpt = excerpt.slice(0, 16) + "…"; }
+        if (excerpt) { pickLabel += " · 回答「" + excerpt + "」"; }
+      }
       var picker = '<label class="sess-pick" title="选择此场面试">' +
         '<input type="checkbox" class="pick" data-sid="' + sid + '" ' +
-        'aria-label="选择' + esc(s.role_label || s.role || "面试") + '记录"></label>';
+        'aria-label="' + esc(pickLabel) + '"></label>';
       return '<div class="sess-row sess-row-select">' + picker +
         '<div class="sess-row-main">' + link +
         (actions ? '<div class="sess-row-actions">' + actions + '</div>' : '') +
@@ -1560,7 +1798,7 @@
       var countText = "共 " + total + " 场";
       if (filtered !== total) { countText += " · 筛选后 " + filtered + " 场"; }
       if (items.length < filtered) { countText += " · 已显示 " + items.length + " 场"; }
-      elHistCount.textContent = countText;
+      if (elHistCount.textContent !== countText) { elHistCount.textContent = countText; }
     }
 
     if (!total) {
@@ -1593,7 +1831,7 @@
     var focusMore = active && active.id === "histMore";
     var html = "";
     for (var i = 0; i < items.length; i++) {
-      html += sessItem(items[i] || {}, "/", true, false, true);
+      html += sessItem(items[i] || {}, "/", true, false, true, i + 1);
     }
     if (listHasMore) {
       var remain = Math.max(0, filtered - items.length);
@@ -1666,6 +1904,7 @@
     elHistError.style.display = "flex";
     elHistError.innerHTML = '<span>' + esc(msg) + '</span>' +
       '<button type="button" class="hist-retry" id="histRetry">重试</button>';
+    if (elSrAlert) { elSrAlert.textContent = ""; elSrAlert.textContent = String(msg || ""); }
   }
 
   function hideHistError() {
@@ -1822,7 +2061,7 @@
     var html = '<div class="growth-head"><h2>成长追踪</h2>' +
       '<span class="growth-sub">' + esc((role || "全部岗位") + (sub ? " · " + sub : "")) + '</span>';
     if (roles && roles.length > 1) {
-      html += '<select class="growth-role" id="growthRole">';
+      html += '<select class="growth-role" id="growthRole" aria-label="成长追踪岗位筛选">';
       for (var k = 0; k < roles.length; k++) {
         html += '<option value="' + esc(roles[k]) + '"' +
           (roles[k] === role ? " selected" : "") + '>' + esc(roles[k]) + '</option>';
@@ -1872,13 +2111,32 @@
       return T + ih * (1 - Math.max(0, Math.min(100, v)) / 100);
     };
 
-    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="总分随场次变化">';
+    var last = points[points.length - 1];
+    var first = points[0];
+    function pointLines(p) {
+      var ex = p.expression || {};
+      var lines = [growthDate(p.created_at) + " · " + (p.role_label || p.role || "") + " · " +
+                   p.total + " 分"];
+      if (typeof ex.avg_speed === "number") { lines.push("语速 " + ex.avg_speed + " 字/分"); }
+      if (typeof ex.fillers === "number") { lines.push("口头语 " + ex.fillers + " 次"); }
+      if (typeof ex.pauses === "number") { lines.push("停顿 " + ex.pauses + " 次"); }
+      return lines;
+    }
+    function pointAria(p, idx) {
+      return "第 " + (idx + 1) + " 场，" + growthDate(p.created_at) + "，" +
+        (p.role_label || p.role || "面试") + "，" + p.total + " 分。" +
+        pointLines(p).slice(1).join("，");
+    }
+
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" ' +
+      'aria-label="总分随场次变化：共 ' + points.length + ' 场，从 ' +
+      esc(first.total) + ' 分到 ' + esc(last.total) + ' 分，逐点可聚焦查看">';
     [0, 25, 50, 75, 100].forEach(function (v) {
       var y = ys(v);
       svg += '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y +
         '" stroke="var(--line)" stroke-width="1"></line>' +
-        '<text x="' + (L - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" ' +
-        'font-size="10" fill="var(--ink-dim)">' + v + '</text>';
+        '<text class="g-axis" x="' + (L - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" ' +
+        'fill="var(--ink-dim)">' + v + '</text>';
     });
 
     var path = "";
@@ -1891,25 +2149,25 @@
     for (var j = 0; j < points.length; j++) {
       var isLast = j === points.length - 1;
       svg += '<circle class="gpt" data-i="' + j + '" cx="' + xs(j) + '" cy="' +
-        ys(points[j].total) + '" r="' + (isLast ? 5 : 4) + '" fill="' +
+        ys(points[j].total) + '" r="' + (isLast ? 6 : 5) + '" fill="' +
         (isLast ? "var(--brand)" : "var(--card)") +
-        '" stroke="var(--brand)" stroke-width="2"></circle>';
+        '" stroke="var(--brand)" stroke-width="2" tabindex="0" role="img" ' +
+        'aria-label="' + esc(pointAria(points[j], j)) + '"></circle>';
     }
-    var last = points[points.length - 1];
-    svg += '<text x="' + xs(points.length - 1) + '" y="' + (ys(last.total) - 10) +
-      '" text-anchor="end" font-size="12" font-weight="600" fill="var(--ink)">' +
+    svg += '<text class="g-label" x="' + xs(points.length - 1) + '" y="' + (ys(last.total) - 10) +
+      '" text-anchor="end" font-weight="600" fill="var(--ink)">' +
       esc(last.total) + '</text>';
     var step = Math.max(1, Math.ceil(points.length / 8));
     var labeledLast = false;
     for (var li = 0; li < points.length; li += step) {
       var anchor = li === 0 ? "start" : (li === points.length - 1 ? "end" : "middle");
-      svg += '<text x="' + xs(li) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '" ' +
-        'font-size="9" fill="var(--ink-dim)">' + growthDate(points[li].created_at) + '</text>';
+      svg += '<text class="g-tick" x="' + xs(li) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '" ' +
+        'fill="var(--ink-dim)">' + growthDate(points[li].created_at) + '</text>';
       if (li === points.length - 1) { labeledLast = true; }
     }
     if (!labeledLast) {
-      svg += '<text x="' + xs(points.length - 1) + '" y="' + (H - 6) + '" text-anchor="end" ' +
-        'font-size="9" fill="var(--ink-dim)">' + growthDate(last.created_at) + '</text>';
+      svg += '<text class="g-tick" x="' + xs(points.length - 1) + '" y="' + (H - 6) + '" text-anchor="end" ' +
+        'fill="var(--ink-dim)">' + growthDate(last.created_at) + '</text>';
     }
     svg += '</svg>';
 
@@ -1980,8 +2238,11 @@
       html += '</div>';
     }
 
-    html += '<details><summary>数据表</summary><table><tr><th>日期</th><th>轮次</th>' +
-      '<th>总分</th><th>语速</th><th>口头语</th><th>停顿</th></tr>';
+    html += '<details><summary>数据表</summary><table aria-label="成长数据表">' +
+      '<caption class="sr-only">按日期列出的成长数据</caption>' +
+      '<tr><th scope="col">日期</th><th scope="col">轮次</th>' +
+      '<th scope="col">总分</th><th scope="col">语速</th><th scope="col">口头语</th>' +
+      '<th scope="col">停顿</th></tr>';
     for (var q = 0; q < points.length; q++) {
       var p = points[q], ex = p.expression || {};
       html += '<tr><td>' + growthDate(p.created_at) + '</td><td>' + esc(p.rounds) +
@@ -1998,29 +2259,38 @@
 
     bindGrowthSelector(roles);
 
-    // 悬停提示：点数少，点级 hover 足够（不用十字线）。
+    // 悬停 / 聚焦 / 点按都能看数值；提示框限制在图表宽度内，不溢出。
     var tip = document.getElementById("growthTip");
     var svgEl = elGrowth.querySelector("svg");
     var circles = elGrowth.querySelectorAll(".gpt");
+    function showGrowthTip(el) {
+      if (!el || !svgEl || !tip) { return; }
+      var idx = Number(el.getAttribute("data-i"));
+      var p = points[idx] || {};
+      tip.textContent = pointLines(p).join("｜");
+      tip.style.display = "block";
+      tip.classList.remove("below");
+      var rect = svgEl.getBoundingClientRect();
+      var vb = svgEl.viewBox.baseVal;
+      var scale = rect.width / vb.width;
+      var x = el.cx.baseVal.value * scale;
+      var y = el.cy.baseVal.value * scale;
+      var w = tip.offsetWidth;
+      var h = tip.offsetHeight;
+      var chartW = tip.parentNode.getBoundingClientRect().width || rect.width;
+      if (x - w / 2 < 0) { x = w / 2; }
+      if (x + w / 2 > chartW) { x = chartW - w / 2; }
+      tip.style.left = x + "px";
+      tip.style.top = y + "px";
+      if (y - h * 1.12 < 0) { tip.classList.add("below"); }
+    }
+    function hideGrowthTip() { if (tip) { tip.style.display = "none"; } }
     for (var c = 0; c < circles.length; c++) {
-      circles[c].addEventListener("mouseenter", function (ev) {
-        var idx = Number(ev.currentTarget.getAttribute("data-i"));
-        var p = points[idx] || {};
-        var ex = p.expression || {};
-        var lines = [growthDate(p.created_at) + " · " + (p.role_label || p.role || "") + " · " +
-                     p.total + " 分"];
-        if (typeof ex.avg_speed === "number") { lines.push("语速 " + ex.avg_speed + " 字/分"); }
-        if (typeof ex.fillers === "number") { lines.push("口头语 " + ex.fillers + " 次"); }
-        if (typeof ex.pauses === "number") { lines.push("停顿 " + ex.pauses + " 次"); }
-        tip.textContent = lines.join("｜");
-        tip.style.display = "block";
-        var rect = svgEl.getBoundingClientRect();
-        var vb = svgEl.viewBox.baseVal;
-        var scale = rect.width / vb.width;
-        tip.style.left = (ev.currentTarget.cx.baseVal.value * scale) + "px";
-        tip.style.top = (ev.currentTarget.cy.baseVal.value * scale) + "px";
-      });
-      circles[c].addEventListener("mouseleave", function () { tip.style.display = "none"; });
+      circles[c].addEventListener("mouseenter", function (ev) { showGrowthTip(ev.currentTarget); });
+      circles[c].addEventListener("mouseleave", hideGrowthTip);
+      circles[c].addEventListener("focus", function (ev) { showGrowthTip(ev.currentTarget); });
+      circles[c].addEventListener("blur", hideGrowthTip);
+      circles[c].addEventListener("click", function (ev) { showGrowthTip(ev.currentTarget); });
     }
   }
 
@@ -2040,6 +2310,11 @@
         "</div>" +
       "</div>";
     elPending.style.display = "";
+    if (elSrMessages && text) {
+      var spoken = String(text).replace(/\s+/g, " ").trim();
+      if (spoken.length > 100) { spoken = spoken.slice(0, 100) + "…"; }
+      elSrMessages.textContent = "已发送：" + spoken + "。面试官正在回复。";
+    }
     toBottom();
   }
 
@@ -2089,6 +2364,9 @@
 
   function renderStarter(unfinished) {
     var i, opts = "", popts = "", ropts = "";
+    // 开场面板只会在"没有进行中会话"时出现：打印视图随之切回空态说明。
+    document.body.classList.remove("has-session");
+    if (IS_TEXT && elSkipLink) { elSkipLink.href = "#starter"; }
     for (i = 0; i < ROLES.length; i++) {
       opts += '<option value="' + esc(ROLES[i]) + '">' + esc(ROLES[i]) + "</option>";
     }
@@ -2205,6 +2483,8 @@
       .then(function (d) {
         if (!d.session_id) { throw new Error(d.error || "创建会话失败"); }
         SID = d.session_id;
+        document.body.classList.add("has-session");
+        if (elSkipLink) { elSkipLink.href = "#main"; }
         elStarter.style.display = "none";
         // ⚠️ 必须把消息区**恢复显示**：开场页那一步把它藏起来了（为了只显示开场面板），
         // 忘了恢复的话，消息会照常渲染进一个看不见的容器 —— 表现为"开场白看不见，
@@ -2260,6 +2540,7 @@
     if (!bubble) { return; }
     bubble.classList.remove("typing");
     bubble.textContent = text;
+    if (elSrMessages) { elSrMessages.textContent = "面试官：" + String(text).replace(/\s+/g, " ").trim(); }
     if (stickBottom) { toBottom(); }
   }
 
@@ -2584,6 +2865,8 @@
   // ---------- 启动 ----------
 
   if (IS_LIST) {
+    document.body.classList.add("view-history");
+    if (elSkipLink) { elSkipLink.href = "#hist"; }
     document.title = "面试历史 · AI 模拟面试官";
     var h1sub = document.querySelector("header h1 .sub");
     if (h1sub) { h1sub.textContent = "面试历史"; }
@@ -2604,7 +2887,7 @@
     // 服务端全量筛选/分页；刷新会跳过无变化重建，避免抢焦点。
     setInterval(function () { loadList(); }, 5000);
   } else if (IS_TEXT) {
-    document.body.className = "text-mode";
+    document.body.classList.add("text-mode", "view-text");
     document.title = "文字演练 · AI 模拟面试官";
     var h1sub2 = document.querySelector("header h1 .sub");
     if (h1sub2) { h1sub2.textContent = "文字演练"; }
@@ -2612,6 +2895,8 @@
     elTextLink.href = "/";
     if (SID) {
       // 刷新回来，或从历史里点进来：直接接着这一场说
+      document.body.classList.add("has-session");
+      if (elSkipLink) { elSkipLink.href = "#main"; }
       elComposer.style.display = "flex";
       try {
         var draft = sessionStorage.getItem(draftKey());
@@ -2620,11 +2905,14 @@
       tick();
       setInterval(tick, POLL_MS);   // 评分是后台算的，得轮询才看得到它出现
     } else {
+      if (elSkipLink) { elSkipLink.href = "#starter"; }
       elMain.style.display = "none";   // 还没开始：只显示开场面板
       loadStarter();
       elStarter.style.display = "";
     }
   } else {
+    document.body.classList.add("view-home");
+    if (elSkipLink) { elSkipLink.href = "#main"; }
     elHistLink.textContent = SID ? "← 历史" : "历史";
     tick();
     setInterval(tick, POLL_MS);
