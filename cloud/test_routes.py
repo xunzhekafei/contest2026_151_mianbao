@@ -39,6 +39,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app as cloud_app          # noqa: E402
 import llm_service               # noqa: E402
 import session_store
+import study_store            # noqa: E402
 import user_store             # noqa: E402
 
 # 合法的会话 id（形状同 uuid4；会话白名单要求 1~64 位 [A-Za-z0-9_-]）
@@ -79,6 +80,8 @@ class RouteTestCase(unittest.TestCase):
         session_store.DATA_DIR = os.path.join(self.tmp, "sessions")
         user_store.DATA_DIR = os.path.join(self.tmp, "users")
         user_store.STORE_PATH = os.path.join(user_store.DATA_DIR, "users.json")
+        self._orig_study_dir = study_store.DATA_DIR
+        study_store.DATA_DIR = os.path.join(self.tmp, "study_progress")
 
         # 内存隔离：不带上一个用例留下的会话
         cloud_app.session_manager.sessions.clear()
@@ -88,6 +91,7 @@ class RouteTestCase(unittest.TestCase):
         session_store.DATA_DIR = self._orig_dir
         user_store.DATA_DIR = self._orig_user_dir
         user_store.STORE_PATH = self._orig_user_path
+        study_store.DATA_DIR = self._orig_study_dir
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def disk_files(self):
@@ -779,6 +783,75 @@ class TestAccountBind(RouteTestCase):
         session_store.save(snapshot(SID))       # 没有 user_id 的旧场次
         sessions = self.client.get("/api/sessions").get_json()["sessions"]
         self.assertEqual([s["session_id"] for s in sessions], [SID])
+
+
+class TestStudyRoutes(RouteTestCase):
+    """固定题目学习：题单接口 + 账号进度存储（2026-12-17）。"""
+
+    PACK = "ai-app-basic-30"
+
+    def _bind(self, nickname="学习者"):
+        token = self.client.post("/api/bind/start").get_json()["token"]
+        response = self.client.post("/api/bind",
+                                    json={"token": token, "nickname": nickname})
+        self.assertEqual(response.status_code, 200)
+        return response.get_json()["user"]
+
+    def test_study_page_served(self):
+        response = self.client.get("/study")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("固定题目", response.get_data(as_text=True))
+
+    def test_pack_list_and_detail(self):
+        packs = self.client.get("/api/study/packs").get_json()["packs"]
+        ids = [p["pack_id"] for p in packs]
+        self.assertIn(self.PACK, ids)
+        summary = next(p for p in packs if p["pack_id"] == self.PACK)
+        self.assertEqual(summary["count"], 30)
+        self.assertNotIn("questions", summary, "列表接口不该把答案正文全吐出来")
+        detail = self.client.get("/api/study/packs/" + self.PACK).get_json()["pack"]
+        self.assertEqual(len(detail["questions"]), 30)
+        for q in detail["questions"]:
+            self.assertTrue(q.get("question"))
+            self.assertTrue(q.get("answer"))
+            self.assertGreaterEqual(len(q.get("key_points") or []), 2)
+            self.assertTrue(q.get("reviewed"))
+        self.assertEqual(len({q["id"] for q in detail["questions"]}), 30)
+
+    def test_bad_pack_id_is_404(self):
+        self.assertEqual(self.client.get("/api/study/packs/nope").status_code, 404)
+        self.assertEqual(self.client.get("/api/study/packs/../users").status_code, 404)
+
+    def test_progress_requires_login_then_roundtrips(self):
+        resp = self.client.get("/api/study/progress?pack_id=" + self.PACK)
+        self.assertIsNone(resp.get_json()["user"])
+        resp = self.client.post("/api/study/progress",
+                                json={"pack_id": self.PACK, "items": {}})
+        self.assertEqual(resp.status_code, 401)
+
+        user = self._bind()
+        now = 1766000000000.0
+        items = {
+            "ai-app-001": {"status": "known", "updated_at": now,
+                           "next_review": now + 7 * 86400000, "review_count": 1},
+            "no-such-question": {"status": "known"},
+            "ai-app-002": {"status": "bad-status"},
+        }
+        saved = self.client.post("/api/study/progress", json={
+            "pack_id": self.PACK, "items": items, "last_id": "ai-app-001"})
+        self.assertEqual(saved.status_code, 200)
+        got = self.client.get("/api/study/progress?pack_id=" + self.PACK).get_json()
+        self.assertEqual(got["user"]["id"], user["id"])
+        self.assertEqual(got["last_id"], "ai-app-001")
+        self.assertEqual(set(got["items"].keys()), {"ai-app-001"})
+        self.assertEqual(got["items"]["ai-app-001"]["status"], "known")
+        self.assertEqual(got["items"]["ai-app-001"]["review_count"], 1)
+
+    def test_progress_for_missing_pack_is_404(self):
+        self._bind()
+        self.assertEqual(
+            self.client.post("/api/study/progress",
+                             json={"pack_id": "nope", "items": {}}).status_code, 404)
 
 
 if __name__ == "__main__":

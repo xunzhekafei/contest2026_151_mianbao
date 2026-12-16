@@ -26,6 +26,7 @@ import interview_stage
 from live_stream import SentenceAccumulator
 import report_export
 import session_store
+import study_store
 import user_store
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -1213,6 +1214,63 @@ def bind_page():
 def account_page():
     """账号页：显示当前账号 + 生成绑定链接（没有板子也能用手机试）。"""
     return app.send_static_file('account.html')
+
+
+# ============================================================
+# 固定题目学习（2026-12-17）
+#   /study                     学习页（固定题单 + 参考答案 + 掌握度）
+#   /api/study/packs           题单列表
+#   /api/study/packs/<id>      单套题单（含答案）
+#   /api/study/progress        GET/POST 学习进度（登录账号存服务端，否则前端用 localStorage）
+# ============================================================
+
+@app.route('/study', methods=['GET'])
+def study_page():
+    return app.send_static_file('study.html')
+
+
+@app.route('/api/study/packs', methods=['GET'])
+def study_packs():
+    return jsonify({"packs": study_store.list_packs()})
+
+
+@app.route('/api/study/packs/<pack_id>', methods=['GET'])
+def study_pack(pack_id):
+    pack = study_store.get_pack(pack_id)
+    if not pack:
+        return jsonify({"error": "题单不存在"}), 404
+    return jsonify({"pack": pack})
+
+
+@app.route('/api/study/progress', methods=['GET'])
+def study_get_progress():
+    user = _current_user()
+    if not user:
+        return jsonify({"user": None, "items": {}, "last_id": ""})
+    pack_id = request.args.get("pack_id", "")
+    if not study_store.get_pack(pack_id):
+        return jsonify({"error": "题单不存在"}), 404
+    progress = study_store.load_progress(user["id"], pack_id)
+    return jsonify({"user": {"id": user["id"], "nickname": user["nickname"]},
+                    "items": progress.get("items", {}),
+                    "last_id": progress.get("last_id", "")})
+
+
+@app.route('/api/study/progress', methods=['POST'])
+def study_save_progress():
+    user = _current_user()
+    if not user:
+        return jsonify({"error": "未登录"}), 401
+    data = request.get_json(silent=True) or {}
+    pack_id = data.get("pack_id", "")
+    if not study_store.get_pack(pack_id):
+        return jsonify({"error": "题单不存在"}), 404
+    ok = study_store.save_progress(user["id"], pack_id,
+                                   data.get("items") or {},
+                                   data.get("last_id", ""))
+    if not ok:
+        return jsonify({"error": "保存失败"}), 500
+    return jsonify({"ok": True})
 
 
 @app.route('/history', methods=['GET'])

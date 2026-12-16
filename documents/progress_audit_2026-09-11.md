@@ -4620,3 +4620,45 @@ MD 导出含笔记节、PDF 200 且 `%PDF` 头正常。
   维度分 6.5/4.5/5.0/6.5 → 加权总分 55；`stats_line` =
   「本场共 2 题计分、1 题未计分：技术正确性 6.50、深度与原理 4.50、工程与场景思考 5.00、
   表达与结构 6.50；加权总分 55 / 100。」；`evidence_status=ok`。
+
+### 11.93 学习线第一版：固定题目 + 参考答案（2026-12-17）
+
+**定位**：和「模拟面试」并列的**知识复习**入口，脱离面试四维评分与成长曲线；
+先做 Web 端，不改固件。
+
+**内容**
+* 新增 `study/packs/ai-app-basic-30.json`：`AI 应用开发 · 基础 30 题`，覆盖 RAG /
+  Prompt / Agent / MCP / 评估 / 向量索引 / 推理框架 / 系统设计；
+* 每题字段：`id / role / category / difficulty / question / answer / key_points /
+  pitfalls / follow_ups / source / license / origin / reviewed / reviewed_at`；
+* 题干来自 `question_bank/data/zh_questions.json`（MIT）；参考答案由
+  `tools/generate_study_pack.py` 调 MIMO 起草，2026-12-17 开发侧逐题初审
+  （修正了「向量数据库索引」一题对 HNSW 精确/近似分类的错误、以及 MCP 三大原语一题
+  的 Resources 表述）；`origin=ai-draft`、`reviewed=true`。
+* 新增 `study/README.md`：数据 schema、答案来源规则（后续可从 MIT/Apache/CC0 开源
+  题库搬答案，保留 source/license；许可不明的不搬）、生成脚本用法；
+* 开源答案搬运暂未执行：本机当前连不上 GitHub（connection reset / 代理未启），
+  等网络恢复或本地有 clone 后再批量导入。
+
+**后端**
+* `cloud/study_store.py`：题单加载（白名单式 id 校验、防路径穿越、坏文件不炸）、
+  进度存储 `cloud/data/study_progress/<user_id>.json`（原子写，只接受
+  known/fuzzy/unknown 与白名单题号）。
+* `cloud/app.py` 新增路由：`/study`、`/api/study/packs`、
+  `/api/study/packs/<id>`、`GET/POST /api/study/progress`（未登录返回 401，
+  前端退回 localStorage）。
+
+**前端**
+* 新增 `cloud/static/study.html`（与主站同一套视觉语言）：题单选择、进度统计
+  （已掌握/模糊/不会/待复习）、进度条、筛选、题号网格、题目卡片、
+  「查看参考答案」后展示答案 + 要点 + 易错点 + 可能追问、三档掌握度标记
+  （不会 1 天 / 模糊 3 天 / 已掌握 7 天后复习）、自动跳下一题、键盘左右切题；
+* 学习进度：登录账号同步服务端，访客存 `localStorage`，登录后按 `updated_at` 合并；
+* 主站顶栏、account/bind 页新增「学习」入口；
+* 390px 移动端已验证无横向溢出，卡片在题目列表之前显示。
+
+**验证**
+* 全量 **25 个测试文件全部通过**（新增 `test_study_pack.py` 5 项 +
+  `test_routes.py` 学习路由 5 项）。
+* Playwright 实测：题单加载 30 题、展开答案/要点/易错点正常、标记已掌握后统计与
+  进度条更新并自动进入下一题、刷新后进度恢复、控制台 0 错误。
