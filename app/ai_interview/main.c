@@ -52,7 +52,8 @@ static int g_key3_fd = -1;
 static int g_key1_last = 1;  /* 默认高电平（松开）*/
 static int g_key2_last = 1;
 static int g_key3_last = 1;
-static int g_key2_hold = 0;  /* K2 已按住的拍数（100ms/拍）—— 长按舍弃用 */
+static unsigned long g_key2_down_ms = 0; /* K2 按下的墙钟时刻（毫秒）—— 不依赖主循环拍数 */
+static int g_key2_long_fired = 0; /* 本次按下期间长按已触发：松开沿不再执行短按 */
 
 #define MAIN_LOOP_MS      100
 #define UPLOAD_MAX_RETRY  3
@@ -61,9 +62,11 @@ static int g_key2_hold = 0;  /* K2 已按住的拍数（100ms/拍）—— 长�
 /* 断网自动补送：有待送音频时，隔多久探一次网络（健康检查），通了立刻补送。 */
 #define PENDING_PROBE_SEC 8
 
-/* K2 长按多久算"舍弃本场"：15 拍 × 100ms = 1.5 秒。
- * 用于误触 K1 / 岗位选错时**直接放弃这一场、不生成报告**（省时间）。 */
-#define K2_DISCARD_TICKS  15
+/* K2 长按多久算"舍弃本场"：按墙钟 1.5 秒。
+ * 用于误触 K1 / 岗位选错时**直接放弃这一场、不生成报告**（省时间）。
+ * ⚠️ 不要按"主循环拍数"计：主循环一拍 100ms 是近似值，LCD 刷新/串口打印
+ * 会让一拍实际更久，15 拍可能变成 2~3 秒，用户按 1.5 秒就会漏判。 */
+#define K2_DISCARD_MS     1500
 
 /* ---- 主线程 -> 工作线程 ---- */
 typedef enum {
@@ -980,6 +983,18 @@ static void *pipeline_worker(void *arg)
 
 /* ---------- 按键 ---------- */
 
+/* 单调时钟毫秒（按键长按判定用）。CLOCK_MONOTONIC 不可用时退回 time()。 */
+static unsigned long monotonic_ms(void)
+{
+    struct timespec ts;
+
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) == 0) {
+        return (unsigned long)ts.tv_sec * 1000UL +
+               (unsigned long)(ts.tv_nsec / 1000000L);
+    }
+    return (unsigned long)time(NULL) * 1000UL;
+}
+
 static int read_button(int fd)
 {
     bool value = false;
@@ -1070,6 +1085,10 @@ static void check_buttons(void)
             pthread_mutex_lock(&g_lock);
             g_cmd = CMD_START;
             pthread_mutex_unlock(&g_lock);
+            /* 先清掉可能残留的 ERROR 态：状态机里 ERROR 收到 BUTTON_PRESS 只回
+             * IDLE，不会进 RECORDING；不复位就会出现"工作线程在录音、状态机
+             * 以为还在待机"的错位。正常 IDLE 下 RESET 是无操作。 */
+            state_machine_post_event(EVENT_RESET);
             state_machine_post_event(EVENT_BUTTON_PRESS);  /* -> RECORDING */
         }
     }
@@ -1086,7 +1105,13 @@ static void check_buttons(void)
      * 正轨，可那已经不是"取消"，是把机器弄糊涂了。
      */
     if (s2 == 0 && g_key2_last == 1) {
-        if (busy) {
+        if (g_key2_long_fired) {
+            /* 长按放弃已在按住期间处理：松开沿不要再触发短按（否则会落到
+             * "取消当前一轮"或"切换压力档位"，和长按语义打架）。
+             * 短按逻辑是在 1→0 的松开沿触发的（按键按下为高电平）。 */
+            printf("[Main] K2 长按已处理 —— 忽略松开后的短按\n");
+            g_key2_long_fired = 0;
+        } else if (busy) {
             /* 有活在跑：置 abort，工作线程会在 100ms 粒度内退出 */
             printf("[Main] K2 按下 —— 取消当前一轮\n");
             g_abort = 1;
@@ -1139,34 +1164,60 @@ static void check_buttons(void)
      * 1→0 的"松开沿"触发）。长按计数必须数 **s2 == 1** 的拍数 —— 写成 s2 == 0 的后果是
      * "没按键也在数"：会话一出现，1.5 秒后就自动舍弃本场（用户实测：面试官刚说 2 秒就被判长按）。 */
     if (s2 == 1) {
-        int has_session;
+        unsigned long now;
 
-        pthread_mutex_lock(&g_lock);
-        has_session = (g_session_id[0] != '\0');
-        pthread_mutex_unlock(&g_lock);
+        if (g_key2_last != 1 || g_key2_down_ms == 0) {
+            g_key2_down_ms = monotonic_ms();   /* 按下沿：开始计墙钟 */
+            g_key2_long_fired = 0;
+        }
+        now = monotonic_ms();
+        if (!g_key2_long_fired && now - g_key2_down_ms >= K2_DISCARD_MS) {
+            int has_session;
+            int has_pending;
+            int in_error;
+            int can_abandon;
 
-        if (has_session) {
-            if (g_key2_hold <= K2_DISCARD_TICKS) {
-                g_key2_hold++;
-            }
-            if (g_key2_hold == K2_DISCARD_TICKS) {
-                printf("[Main] K2 长按 —— 舍弃本场（不生成报告，并删除本场记录），回到待机\n");
+            pthread_mutex_lock(&g_lock);
+            has_session = (g_session_id[0] != '\0');
+            pthread_mutex_unlock(&g_lock);
+            has_pending = app_has_pending();
+            in_error = (state_machine_get_current_state() == STATE_ERROR);
+            can_abandon = has_session || has_pending || busy || in_error ||
+                          state_machine_get_current_state() != STATE_IDLE;
+            g_key2_long_fired = 1;               /* 松开沿不要再当短按处理 */
+
+            if (can_abandon) {
+                if (has_session) {
+                    printf("[Main] K2 长按 —— 舍弃本场（不生成报告，并删除本场记录），回到待机\n");
+                } else if (has_pending) {
+                    printf("[Main] K2 长按 —— 放弃待补送的回答，回到待机\n");
+                } else {
+                    printf("[Main] K2 长按 —— 放弃当前一轮，回到待机\n");
+                }
                 g_drop_round = 1;                /* 在飞的补送也不许再存回来 */
                 g_abort = 1;                     /* 正在录音/上传/播放的话尽快退出 */
                 clear_pending_upload();          /* 保留待补送的音频一并丢弃 */
                 pthread_mutex_lock(&g_lock);
-                strncpy(g_discard_sid, g_session_id, sizeof(g_discard_sid) - 1);
-                g_discard_sid[sizeof(g_discard_sid) - 1] = '\0';
+                g_cmd = CMD_NONE;                /* 清掉排队的重试命令，别再自动补送 */
+                if (has_session) {
+                    strncpy(g_discard_sid, g_session_id, sizeof(g_discard_sid) - 1);
+                    g_discard_sid[sizeof(g_discard_sid) - 1] = '\0';
+                }
                 g_session_id[0] = '\0';
                 pthread_mutex_unlock(&g_lock);
+                /* 状态机必须显式复位回 IDLE：只清会话/待送音频的话，它会卡在
+                 * ERROR，LED 一直三短闪，下次 K1 也只会 ERROR→IDLE 而不是
+                 * 进 RECORDING。 */
+                state_machine_post_event(EVENT_RESET);
                 /* 真正的删除由工作线程发（见 pipeline_worker 开头）——
                  * 用户要的是"连记录都不要"，所以不是留在 /history 里当"未结束"。 */
+            } else {
+                printf("[Main] K2 长按 —— 当前没有可放弃的面试\n");
             }
-        } else {
-            g_key2_hold = 0;
         }
     } else {
-        g_key2_hold = 0;
+        g_key2_down_ms = 0;
+        g_key2_long_fired = 0;
     }
     g_key2_last = s2;
 
@@ -1188,6 +1239,10 @@ static void check_buttons(void)
         } else if (session_live) {
             printf("[Main] K3 按下 —— 本场面试还没结束（题和报告要用同一个岗位），"
                    "等报告出来再按；要强制换就重启设备\n");
+        } else if (app_has_pending()) {
+            /* 第一轮断网时云端还没建会话，但本地有待补送回答 —— 这场面试
+             * 同样还没结束，不能把岗位切走（题和报告会不是同一个岗位）。 */
+            printf("[Main] K3 按下 —— 有未发送的回答，先长按 K2 放弃本场或等网络恢复后再切换岗位\n");
         } else {
             int cur = (g_role_idx >= 0) ? g_role_idx : app_role_index(app_role());
 
@@ -1505,7 +1560,7 @@ int main(int argc, char *argv[])
 
             if (pend != g_ui_hint_visible) {
                 g_ui_hint_visible = pend;
-                interview_ui_set_hint(pend ? "网络断开，按 K2 重试" : NULL);
+                interview_ui_set_hint(pend ? "网络断开，按 K2 重试\n长按 K2 放弃本场回待机" : NULL);
             }
             if (down != g_ui_net_shown) {
                 g_ui_net_shown = down;

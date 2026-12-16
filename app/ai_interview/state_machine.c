@@ -77,10 +77,16 @@ static int g_retry_count = 0;
 #define MAX_RETRY_COUNT 3
 
 static const char* state_names[] = {"IDLE", "RECORDING", "UPLOADING", "PLAYING", "ERROR"};
-static const char* event_names[] = {"BUTTON_PRESS", "RECORD_DONE", "RECORD_TIMEOUT", "UPLOAD_SUCCESS", "UPLOAD_FAIL", "PLAY_DONE", "RETRY", "ERROR"};
+static const char* event_names[] = {"BUTTON_PRESS", "RECORD_DONE", "RECORD_TIMEOUT", "UPLOAD_SUCCESS", "UPLOAD_FAIL", "PLAY_DONE", "RETRY", "ERROR", "RESET"};
 
 static system_state_t get_next_state(system_state_t current, system_event_t event)
 {
+    /* 显式复位：不管当前卡在 ERROR / 录音 / 上传 / 播放，都干净回到 IDLE。
+     * 用于 K2 长按放弃本场/待补送回答，以及 K1 开新一轮前清掉残留错误态。 */
+    if (event == EVENT_RESET) {
+        g_retry_count = 0;
+        return STATE_IDLE;
+    }
     switch (current) {
         case STATE_IDLE:
             if (event == EVENT_BUTTON_PRESS) { g_retry_count = 0; return STATE_RECORDING; }

@@ -22,7 +22,8 @@ typedef enum {
     EVENT_UPLOAD_FAIL,
     EVENT_PLAY_DONE,
     EVENT_RETRY,
-    EVENT_ERROR
+    EVENT_ERROR,
+    EVENT_RESET      /* 任意状态强制回 IDLE（K2 长按放弃本场 / 重新开始前清残留） */
 } system_event_t;
 
 typedef enum {

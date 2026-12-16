@@ -127,6 +127,11 @@ static int codec_configure(void)
 #define AI_MIN_SPEECH_CHUNKS    3   /* 至少 300ms 人声才允许被静音截断 */
 #define AI_NOSPEECH_CHUNKS     50   /* 5 秒还没出声 -> 判定没人说话 */
 #define AI_LONG_SILENCE_CHUNKS 40   /* 4 秒：出过声但人声没攒够时的强制收尾 */
+/* 采集起振预热：打开录音设备后的头 1~2 块常有一声 codec/ADC 瞬态
+ * （实测明明是静音，第 1 秒仍固定 10% 人声）—— 这 200ms 照常录进 WAV、
+ * 照常边录边传，但不计入人声/静音判定和每秒统计，否则 speech_chunks
+ * 被顶到 1，本地"没人说话"短路永远走不到，只能上传后让云端说没听清。 */
+#define AI_WARMUP_CHUNKS       2
 
 static void put_le32(uint8_t *p, uint32_t v)
 {
@@ -388,6 +393,8 @@ ai_rec_result_t audio_record_wav(uint8_t **out, size_t *out_len,
 
     printf("[Audio] 开始录音（静音 %.1f 秒自动结束，最长 %u 秒，门限 RMS %u）\n",
            (double)AI_SILENCE_CHUNKS * AI_CHUNK_MS / 1000.0, max_sec, thr);
+    printf("[Audio] 前 %u ms 为采集起振预热（不计入人声/静音判定）\n",
+           AI_WARMUP_CHUNKS * AI_CHUNK_MS);
 
     for (;;) {
         const int16_t *src;
@@ -449,32 +456,40 @@ ai_rec_result_t audio_record_wav(uint8_t **out, size_t *out_len,
         }
 
         /* 静音判定：均方与门限平方比，等价于"RMS 是否超过门限"，
-         * 但省掉了每块的平方根 */
-        if (sum2 > (long long)thr * thr * rc) {
-            silence_run = 0;
-            speech_chunks++;
-            sec_speech++;
-        } else {
-            silence_run++;
-        }
-        chunks++;
-
-        /* 累计本秒的统计量。
-         * 注意量的是**施加增益之后**的波形，所以调过 MIC_GAIN 之后
-         * 门限要跟着同比例改（增益翻倍 -> RMS 翻倍 -> 门限也要翻倍）。 */
+         * 但省掉了每块的平方根。
+         * 起振预热块照常录、照常传，但不参与判定和统计，避免第 1 块
+         * 瞬态把人声计数顶到 1。 */
         {
-            unsigned int chunk_rms =
-                isqrt_u32((uint32_t)(rc > 0 ? (long long)(sum2 / rc) : 0));
+            int warmup = (chunks < AI_WARMUP_CHUNKS);
 
-            sec_sum2 += sum2;
-            sec_n += rc;
-            if (sec_chunks == 0 || chunk_rms < sec_min) {
-                sec_min = chunk_rms;
+            if (!warmup) {
+                if (sum2 > (long long)thr * thr * rc) {
+                    silence_run = 0;
+                    speech_chunks++;
+                    sec_speech++;
+                } else {
+                    silence_run++;
+                }
             }
-            if (chunk_rms > sec_max) {
-                sec_max = chunk_rms;
+            chunks++;
+
+            if (!warmup) {
+                /* 累计本秒的统计量。
+                 * 注意量的是**施加增益之后**的波形，所以调过 MIC_GAIN 之后
+                 * 门限要跟着同比例改（增益翻倍 -> RMS 翻倍 -> 门限也要翻倍）。 */
+                unsigned int chunk_rms =
+                    isqrt_u32((uint32_t)(rc > 0 ? (long long)(sum2 / rc) : 0));
+
+                sec_sum2 += sum2;
+                sec_n += rc;
+                if (sec_chunks == 0 || chunk_rms < sec_min) {
+                    sec_min = chunk_rms;
+                }
+                if (chunk_rms > sec_max) {
+                    sec_max = chunk_rms;
+                }
+                sec_chunks++;
             }
-            sec_chunks++;
         }
 
         /* 每满 1 秒打一行，数值可与上面打印的门限直接对照。
