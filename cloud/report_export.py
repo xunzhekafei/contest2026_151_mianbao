@@ -128,6 +128,17 @@ def to_markdown(snapshot) -> str:
                              f"{d.get('max', 10)}）：{d.get('comment') or '本场失分最多'}")
             lines.append("")
 
+    skipped = (score or {}).get("skipped_questions") if isinstance(score, dict) else None
+    if skipped:
+        lines += ["## 未计分轮次", ""]
+        for item in skipped:
+            if not isinstance(item, dict):
+                continue
+            lines.append(f"- **第 {item.get('index', '?')} 题**："
+                         f"{item.get('question') or '（开场）'}"
+                         f" —— {item.get('reason_text') or '未计分'}")
+        lines.append("")
+
     # 表达状态（2026-10-27）：语速 / 口头语 / 停顿。只做展示，不进评分维度 ——
     # 评分那套四维口径与报告正文一致（台账 §11.34），不在这里另起一套。
     expression = snapshot.get("expression") or []

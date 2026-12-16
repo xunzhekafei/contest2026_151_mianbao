@@ -89,7 +89,8 @@ def _start_scoring(session_id):
             session = session_manager.get_session(session_id)
             if session is None:
                 return                      # 会话已被清理，那就算了
-            score = score_interview(session.role, list(session.history))
+            score = score_interview(session.role, list(session.history),
+                                    input_mode=getattr(session, "input_mode", "text") or "text")
             if not score:
                 logger.warning(f"[评分] session={session_id} 未拿到可用评分（跳过）")
                 return
@@ -343,7 +344,8 @@ def _interview_core(data):
         # 获取或创建会话（压力档位同 role：建会话时钉住）
         is_new = session_manager.get_session(session_id) is None
         session = session_manager.get_or_create_session(session_id, role, pressure,
-                                                        target_rounds)
+                                                        target_rounds,
+                                                        input_mode="voice")
         # 账号归属：只在新会话上写一次（中途换账号不改已有场次）。
         if is_new:
             user = _user_from_request(data)
@@ -566,7 +568,8 @@ def handle_interview_stream():
         is_new = session_manager.get_session(session_id) is None
         session = session_manager.get_or_create_session(session_id, role, pressure,
                                                         interview_stage.normalize_target(
-                                                            target_rounds))
+                                                            target_rounds),
+                                                        input_mode="voice")
         if is_new:
             token = user_token.strip()
             user = user_store.user_for_token(token) if token else None
@@ -636,7 +639,8 @@ def handle_interview_text():
     try:
         is_new = session_manager.get_session(session_id) is None
         session = session_manager.get_or_create_session(session_id, role, pressure,
-                                                        target_rounds)
+                                                        target_rounds,
+                                                        input_mode="text")
         if is_new:
             user = _user_from_request(data)
             session.user_id = user.get("id", "") if user else ""
@@ -759,7 +763,8 @@ def handle_interview_live():
 
     is_new = session_manager.get_session(session_id) is None
     session = session_manager.get_or_create_session(session_id, role, pressure,
-                                                    target_rounds)
+                                                    target_rounds,
+                                                    input_mode="text")
     if is_new:
         user = _user_from_request(data)
         session.user_id = user.get("id", "") if user else ""

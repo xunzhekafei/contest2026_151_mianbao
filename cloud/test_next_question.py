@@ -133,5 +133,36 @@ class TestRepeatGuard(NextQuestionTestCase):
         self.assertEqual(out["text"], FRESH)
 
 
+class TestStageQuotaHints(NextQuestionTestCase):
+    """阶段配额 + 剩余题数提醒 + 边界修正（2026-12-16 从 myagent 搬来）。"""
+
+    def test_轮数计划进_system_prompt(self):
+        _, calls = self.run_next("AI 应用开发", 2, [FRESH])
+        system = calls[0]["system_prompt"]
+        self.assertIn("【本场轮数计划】", system)
+        self.assertIn("技术追问 6 题", system)
+        self.assertIn("背景深挖 2 题", system)
+
+    def test_非最后题提示还剩几题(self):
+        _, calls = self.run_next("AI 应用开发", 2, [FRESH])
+        user = calls[0]["messages"][-1]["content"]
+        self.assertIn("本阶段还剩 2 题（含本轮）", user)
+        self.assertIn("不要提前进入「技术追问」", user)
+
+    def test_本阶段最后一题不能提前切段(self):
+        _, calls = self.run_next("AI 应用开发", 3, [FRESH])
+        user = calls[0]["messages"][-1]["content"]
+        self.assertIn("本阶段只剩最后 1 题", user)
+        self.assertIn("本轮仍然必须问背景深挖题", user)
+        self.assertIn("下一轮才进入「技术追问」", user)
+        self.assertNotIn("不要继续问当前阶段", user)
+
+    def test_反问段只问一句(self):
+        _, calls = self.run_next("AI 应用开发", 10, [FRESH])
+        user = calls[0]["messages"][-1]["content"]
+        self.assertIn("只问反问环节这一句", user)
+        self.assertIn("问完本轮即进入报告收尾", user)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

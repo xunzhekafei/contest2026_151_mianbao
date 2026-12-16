@@ -329,6 +329,7 @@
   .summary {
     font-size: 13px; margin-top: 12px; padding-top: 11px;
     border-top: 1px dashed var(--line);
+    white-space: pre-line;
   }
   .badge.ok { background: #e8f8ee; color: #15803d; }
 
@@ -1911,6 +1912,19 @@
       }
       if (s.summary) { html += '<div class="summary">' + fmt(s.summary) + '</div>'; }
       html += '</div>';
+    }
+    if (s && s.skipped_questions && s.skipped_questions.length) {
+      html += '<details class="pq skipped"><summary><h3>未计分轮次（' +
+        s.skipped_questions.length + ' 轮）</h3></summary>';
+      for (var sk = 0; sk < s.skipped_questions.length; sk++) {
+        var sq = s.skipped_questions[sk] || {};
+        html += '<div class="pq-item">' +
+          '<div class="pq-q">第 ' + esc(sq.index) + ' 题 · ' + esc(sq.question || "（开场）") + '</div>' +
+          (sq.answer ? '<div class="pq-ev">你的回答：' + esc(sq.answer) + '</div>' : "") +
+          '<div class="pq-sug">' + esc(sq.reason_text || "未计分") + '</div>' +
+        '</div>';
+      }
+      html += '</details>';
     }
 
     // 表达状态（2026-10-27）：语速 / 口头语 / 停顿。**只展示，不进评分维度** ——

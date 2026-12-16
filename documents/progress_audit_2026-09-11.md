@@ -4561,3 +4561,62 @@ MD 导出含笔记节、PDF 200 且 `%PDF` 头正常。
   - 离线静音：`录音结束: 未检测到人声` → `一直没听到人声 —— 本地提示后回待机（不上传）`
 
 至此 §11.77 / §11.82 / §11.87 / §11.90 的待板测项全部关闭。
+
+### 11.92 从 myagent 更新搬来三项云端能力：阶段配额 / 评分 v5 / 评分聚合确定化（2026-12-16）
+
+**来源**：`/d/myagent`（与 `origin/main` 一致，commit `f09ca17`，含 12-07/12-08/12-09 提交）。
+三项都是云端改动，不需要重烧板子。
+
+**1. 阶段配额 + 剩余题数提醒 + 阶段边界修正**
+* `cloud/interview_stage.py` 新增 `stage_counts()`（每段题数配额）与 `stage_progress()`
+  （本轮在本段的 index / total / remaining / next_key；无效输入返回 None）。
+* `llm_service.next_question()`：
+  - system prompt 阶段块加入「本轮是第 k/共 n 题，还剩 r 题」与
+    `【本场轮数计划】`（目标总轮数 + 开场/背景/技术/反问配额）；
+  - 本轮 user 消息在阶段 brief 后追加 `【阶段提醒】`：非最后题写「本阶段还剩 N 题
+    （含本轮）：本轮必须继续问当前阶段题，不要提前进入「下一段」」；**本阶段只剩最后
+    1 题时写「本轮仍然必须问当前阶段题，不能提前进入「下一段」；问完本题后，下一轮
+    才进入「下一段」」**（避免旧文案诱导模型提前切段导致整场少问一题）；反问段写
+    「本轮只问反问环节这一句，问完本轮即进入报告收尾」。
+* 测试：`test_interview_stage` 新增 5 项（配额/进度/非法输入）；`test_next_question`
+  新增 4 项（计划进 system prompt、非最后题剩余数、最后 1 题边界、反问段提示）。
+
+**2. 评分口径 v4/v5（无效作答不计分 + 语音转写宽容 + 标尺拆分）**
+* `cloud/interview_spec.py`：`SCORING_VERSION` 3 → **5**；新增 `VOICE_MARK`、
+  `classify_answer()`（reverse / greeting / empty / copy / skip / score）与
+  `SKIP_REASONS`（从 myagent v4 搬来）。
+* `skills/score_report.json`：按 myagent v5 重写评分标尺（技术正确性 9-10 不强制
+  量化数字；深度/工程保留证据要求；表达「回答长不加分」；不确定时按证据不足下调）；
+  加入「语音转写」豁免说明（ASR 拼写/同音字不计技术正确性，概念错误照常扣分）；
+  逐题新增 `scores`（四维 0~10 分）。
+* `cloud/llm_service.score_interview()`：
+  - 先对 `_qa_pairs()` 分类，只把 `score` 的问答给模型；无效轮次进
+    `skipped_questions`（含 reason_text），不拉低总分；全部无效则返回 `{}` 不调用模型；
+  - `input_mode="voice"` 时在问答清单里给回答打「语音转写」标注（`app.py` 的
+    设备 `/api/interview`、`/api/interview/stream` 建会话时 `input_mode="voice"`，
+    文字演练 `text`；`InterviewSession` / snapshot 保存 `input_mode`）；
+  - 模型输出占位符 `{score_keys}` / `{score_json}` 替换为维度键示例。
+* 前端报告卡新增「未计分轮次」折叠区（题号/问题/回答/原因）；Markdown / PDF 导出
+  同步新增「未计分轮次」节。
+
+**3. 评分聚合确定化**
+* `cloud/score_guard.py`：
+  - `_normalize_per_question()` 解析每条 `scores`（兼容平铺维度名），保留旧格式；
+  - `dimension_means()` 从逐题 `scores` 求各维均分（2 位小数）；
+  - `normalize()`：有逐题 scores 时，维度分改由代码求平均（展示整数，精确均分存在
+    `dimension_scores`），模型顶层 score 被忽略；加权总分用精确均分计算；没有逐题
+    scores 时回退模型顶层 score（兼容老数据/旧测试）；
+  - `stats_line()` 生成确定性统计行；
+  - `llm_service.score_interview()` 把 `stats_line` 放在 `summary` 前，并写入
+    `stats_line` 字段，避免汇总模型复述分数造成正文与结构化数字漂移。
+* 测试：新增 `test_interview_spec.py`（8 项）；`test_score_guard.py` 新增 7 项
+  （逐题聚合、顶层分被覆盖、旧格式回退、平铺 scores、stats_line 等）；
+  `test_scoring.py` 新增 4 项（跳过分类/逐题聚合/占位符/语音标注/全无效不调模型）。
+
+**验证**
+* 全量 **24 个测试文件全部通过**（云端 458 项左右，含新增 28 项）。
+* 真实 MIMO 冒烟（v2.6-flash，input_mode=voice，3 轮含 1 个反问）：
+  模型按新 schema 返回四维逐题 scores；`skipped_questions=[(3, reverse)]`；
+  维度分 6.5/4.5/5.0/6.5 → 加权总分 55；`stats_line` =
+  「本场共 2 题计分、1 题未计分：技术正确性 6.50、深度与原理 4.50、工程与场景思考 5.00、
+  表达与结构 6.50；加权总分 55 / 100。」；`evidence_status=ok`。

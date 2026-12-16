@@ -235,7 +235,7 @@ def render(snapshot) -> bytes:
                 story.append(Paragraph("依据 · %s：%s" % (
                     _esc(d.get("name", "")), _esc(d["evidence"])), quote))
         if score.get("summary"):
-            story.append(Paragraph("一句话总评：%s" % _esc(score["summary"]), body))
+            story.append(Paragraph("一句话总评：%s" % _esc(score["summary"]).replace("\n", "<br/>"), body))
 
         # 下次练习重点：**从本场最低分维度派生**，不另编建议 —— 分数与评语
         # 都是模型已经给出的，这里只做排序和摘取（同 growth.weak_points 的口径：
@@ -251,6 +251,16 @@ def render(snapshot) -> bytes:
                 story.append(Paragraph("%d. <b>%s</b>（%s / %s）：%s" % (
                     i, _esc(d.get("name", "")), _num(d.get("score")),
                     _num(d.get("max", 10)), _esc(d.get("comment") or "本场失分最多")), body))
+
+    skipped = score.get("skipped_questions") or []
+    if skipped:
+        story.append(Paragraph("未计分轮次", h2))
+        for item in skipped:
+            if not isinstance(item, dict):
+                continue
+            story.append(Paragraph("第 %s 题：%s —— %s" % (
+                _esc(item.get("index", "?")), _esc(item.get("question") or "（开场）"),
+                _esc(item.get("reason_text") or "未计分")), dim))
 
     # ---- 表达状态 ----
     expression = [e for e in (snapshot.get("expression") or []) if isinstance(e, dict)]

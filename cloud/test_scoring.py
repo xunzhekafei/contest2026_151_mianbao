@@ -561,5 +561,88 @@ class TestTargetRounds(unittest.TestCase):
         nq.assert_not_called()
 
 
+class TestScoringV5(unittest.TestCase):
+    """评分 v4/v5（2026-12-16 从 myagent 搬来）：无效作答不计分、语音标注、
+    逐题分数聚合 + 确定性统计行。"""
+
+    MIXED_HISTORY = [
+        {"role": "assistant", "content": "请介绍一下你自己。"},
+        {"role": "user", "content": "我用向量数据库做检索，召回率提升到 92%。"},
+        {"role": "assistant", "content": "你还有什么想问我的吗？"},
+        {"role": "user", "content": "团队规模多大？"},
+        {"role": "assistant", "content": "再问一个问题？"},
+        {"role": "user", "content": "你好。"},
+    ]
+    MODEL = json.dumps({
+        "dimensions": [
+            {"name": name, "evidence": "召回率提升到 92%", "comment": "判断"}
+            for name in score_guard.DIMENSIONS
+        ],
+        "summary": "整体尚可。",
+        "per_question": [
+            {"index": 1, "scores": {"技术正确性": 8, "深度与原理": 6,
+                                    "工程与场景思考": 7, "表达与结构": 7},
+             "evidence": "召回率提升到 92%", "suggestion": "补一下评估方法"}
+        ],
+    }, ensure_ascii=False)
+
+    def test_skipped_questions_and_per_question_aggregation(self):
+        with mock.patch.object(llm_service, "call_llm", return_value=self.MODEL) as patched:
+            score = llm_service.score_interview("AI 应用开发", list(self.MIXED_HISTORY))
+        self.assertEqual(patched.call_count, 1)
+        # 只有第 1 题计分；反问和问候单独列出
+        self.assertEqual([q["index"] for q in score["per_question"]], [1])
+        self.assertEqual(score["per_question"][0]["scores"]["技术正确性"], 8)
+        skipped = score["skipped_questions"]
+        self.assertEqual([q["reason"] for q in skipped], ["reverse", "greeting"])
+        self.assertEqual([q["index"] for q in skipped], [2, 3])
+        # 维度分来自逐题 scores；总分 30/30/25/15 加权
+        self.assertEqual([d["score"] for d in score["dimensions"]], [8, 6, 7, 7])
+        self.assertEqual(score["total"], 70)
+        self.assertEqual(score["dimension_scores"]["深度与原理"], 6.0)
+        # 确定性统计行在 summary 前
+        self.assertTrue(score["summary"].startswith("本场共 1 题计分、2 题未计分："))
+        self.assertIn("加权总分 70 / 100", score["summary"])
+        self.assertIn("整体尚可。", score["summary"])
+        self.assertIn("加权总分 70 / 100", score["stats_line"])
+        # 模型只看计分问答，且题号保持原编号
+        sent = patched.call_args.kwargs["messages"][0]["content"]
+        self.assertIn("第 1 题", sent)
+        self.assertNotIn("第 2 题", sent)
+        self.assertNotIn("团队规模", sent)
+
+    def test_prompt_placeholders_are_replaced(self):
+        with mock.patch.object(llm_service, "call_llm", return_value=self.MODEL) as patched:
+            llm_service.score_interview("AI 应用开发", list(self.MIXED_HISTORY))
+        prompt = patched.call_args.kwargs["system_prompt"]
+        for placeholder in ("{dimensions}", "{score_keys}", "{score_json}", "{role}"):
+            self.assertNotIn(placeholder, prompt)
+        self.assertIn("语音转写", prompt)
+
+    def test_voice_mode_marks_answers_in_prompt(self):
+        history = [
+            {"role": "assistant", "content": "请介绍一下你自己。"},
+            {"role": "user", "content": "我用向量数据库做检索，召回率提升到 92%。"},
+        ]
+        with mock.patch.object(llm_service, "call_llm", return_value=self.MODEL) as patched:
+            llm_service.score_interview("AI 应用开发", history, input_mode="voice")
+        sent = patched.call_args.kwargs["messages"][0]["content"]
+        self.assertIn("候选人（语音转写）", sent)
+        with mock.patch.object(llm_service, "call_llm", return_value=self.MODEL) as patched:
+            llm_service.score_interview("AI 应用开发", history, input_mode="text")
+        sent = patched.call_args.kwargs["messages"][0]["content"]
+        self.assertNotIn("语音转写", sent)
+
+    def test_no_scored_answer_returns_empty_without_call(self):
+        history = [
+            {"role": "assistant", "content": "请介绍一下你自己。"},
+            {"role": "user", "content": "你好。"},
+        ]
+        with mock.patch.object(llm_service, "call_llm") as patched:
+            score = llm_service.score_interview("AI 应用开发", history)
+        self.assertEqual(score, {})
+        self.assertEqual(patched.call_count, 0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

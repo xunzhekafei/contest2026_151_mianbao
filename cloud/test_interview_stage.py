@@ -227,5 +227,40 @@ class TestAskBackGuard(unittest.TestCase):
         self.assertTrue(interview_stage.is_ask_back(interview_stage.ASK_BACK_FALLBACK))
 
 
+class TestStageQuotaAndProgress(unittest.TestCase):
+    """阶段配额与逐轮进度（2026-12-16 从 myagent 12-07/12-08 搬来）。"""
+
+    def test_stage_counts_default(self):
+        self.assertEqual(interview_stage.stage_counts(10), {
+            "opening": 1, "background": 2, "technical": 6, "ask_back": 1})
+        self.assertEqual(interview_stage.stage_counts(), interview_stage.stage_counts(10))
+
+    def test_stage_counts_six_rounds(self):
+        self.assertEqual(interview_stage.stage_counts(6), {
+            "opening": 1, "background": 1, "technical": 3, "ask_back": 1})
+
+    def test_progress_fields(self):
+        got = interview_stage.stage_progress(2, 10)
+        self.assertEqual(got, {
+            "key": "background", "start": 2, "end": 3, "total": 2,
+            "index": 1, "remaining": 2, "next_key": "technical"})
+        last = interview_stage.stage_progress(3, 10)
+        self.assertEqual(last["remaining"], 1)
+        self.assertEqual(last["next_key"], "technical")
+
+    def test_progress_last_stage_and_out_of_range(self):
+        got = interview_stage.stage_progress(10, 10)
+        self.assertEqual(got["key"], "ask_back")
+        self.assertEqual(got["remaining"], 1)
+        self.assertIsNone(got["next_key"])
+        self.assertIsNone(interview_stage.stage_progress(11, 10))
+        self.assertIsNone(interview_stage.stage_progress(0, 10))
+
+    def test_progress_bad_inputs(self):
+        for bad in (None, "2", 1.5, True, [], {}):
+            with self.subTest(round=bad):
+                self.assertIsNone(interview_stage.stage_progress(bad, 10))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

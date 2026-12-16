@@ -104,6 +104,40 @@ def target_from_stage_plan(plan):
     return plan[-1][2]
 
 
+def stage_counts(target_rounds=None):
+    """按目标轮数返回每段的题数配额（从 myagent 的 round_plan 思路搬来，2026-12-16）。
+
+    返回 {"opening": 1, "background": 2, "technical": 6, "ask_back": 1}。
+    非法输入按默认 10 轮处理；永远只包含 plan 里有的段。
+    """
+    plan = STAGE_PLAN if target_rounds is None else plan_for(target_rounds)
+    return {key: max(0, last - first + 1) for key, first, last in plan}
+
+
+def stage_progress(round_number, target_rounds=None):
+    """第 round_number 轮在本段里的进度；不在段表内返回 None。
+
+    给提示词用的确定性信息（来自 myagent 12-07 的阶段配额/边界修正）：
+      * remaining 含本轮（1 表示本段最后一题）；
+      * next_key 是下一段，None 表示最后一轮（问完进报告/收尾）。
+    """
+    if not isinstance(round_number, int) or isinstance(round_number, bool):
+        return None
+    plan = STAGE_PLAN if target_rounds is None else plan_for(target_rounds)
+    for index, (key, first, last) in enumerate(plan):
+        if first <= round_number <= last:
+            return {
+                "key": key,
+                "start": first,
+                "end": last,
+                "total": last - first + 1,
+                "index": round_number - first + 1,
+                "remaining": last - round_number + 1,
+                "next_key": plan[index + 1][0] if index + 1 < len(plan) else None,
+            }
+    return None
+
+
 def stage_key(round_number, target_rounds=None):
     """第 `round_number` 轮走哪一段；不在计划里（该出报告了）返回 `None`。
 

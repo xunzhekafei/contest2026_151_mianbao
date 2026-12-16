@@ -14,10 +14,12 @@ from score_guard import (
     NOT_MENTIONED,
     OPENING_QUESTION,
     SUGGESTION_MAX,
+    dimension_means,
     evidence_supported,
     extract_json,
     is_usable,
     normalize,
+    stats_line,
     verify_evidence,
 )
 
@@ -323,6 +325,85 @@ class TestPerQuestion(unittest.TestCase):
         """第 1 题靠这句回填 —— 它不能是空的，也不能带换行（渲染时是一行标题）。"""
         self.assertTrue(OPENING_QUESTION.strip())
         self.assertNotIn("\n", OPENING_QUESTION)
+
+
+class TestDeterministicAggregation(unittest.TestCase):
+    """逐题四维分 → 维度均分 → 加权总分（2026-12-16 从 myagent 12-08 搬来）。"""
+
+    def raw_with_scores(self):
+        return {
+            "dimensions": [
+                {"name": name, "evidence": "候选人原话", "comment": "判断"}
+                for name in DIMENSIONS
+            ],
+            "summary": "整体尚可。",
+            "per_question": [
+                {"index": 1, "suggestion": "s1",
+                 "scores": {"技术正确性": 8, "深度与原理": 6,
+                            "工程与场景思考": 7, "表达与结构": 7}},
+                {"index": 2, "suggestion": "s2",
+                 "scores": {"技术正确性": 6, "深度与原理": 8,
+                            "工程与场景思考": 7, "表达与结构": 7}},
+            ],
+        }
+
+    def test_dimension_scores_come_from_per_question(self):
+        out = normalize(self.raw_with_scores())
+        # 技术 (8+6)/2=7，深度 (6+8)/2=7，其余 7
+        self.assertEqual([d["score"] for d in out["dimensions"]], [7, 7, 7, 7])
+        self.assertEqual(out["total"], 70)
+        self.assertEqual(out["dimension_scores"], {
+            "技术正确性": 7.0, "深度与原理": 7.0,
+            "工程与场景思考": 7.0, "表达与结构": 7.0})
+        self.assertEqual(out["per_question"][0]["scores"]["技术正确性"], 8)
+
+    def test_model_top_level_score_is_ignored_when_per_question_scores_exist(self):
+        raw = self.raw_with_scores()
+        for item in raw["dimensions"]:
+            item["score"] = 1          # 模型瞎给的汇总分，必须被逐题均分覆盖
+        out = normalize(raw)
+        self.assertEqual([d["score"] for d in out["dimensions"]], [7, 7, 7, 7])
+        self.assertEqual(out["total"], 70)
+
+    def test_fallback_to_top_level_scores_when_per_question_has_no_scores(self):
+        raw = self.raw_with_scores()
+        for item in raw["per_question"]:
+            item.pop("scores")
+        for i, item in enumerate(raw["dimensions"]):
+            item["score"] = [8, 6, 7, 7][i]
+        out = normalize(raw)
+        self.assertEqual([d["score"] for d in out["dimensions"]], [8, 6, 7, 7])
+        self.assertEqual(out["total"], 70)
+        self.assertNotIn("dimension_scores", out)
+
+    def test_flat_scores_are_accepted_too(self):
+        raw = self.raw_with_scores()
+        raw["per_question"] = [{
+            "index": 1, "suggestion": "s1",
+            "技术正确性": 10, "深度与原理": 10,
+            "工程与场景思考": 0, "表达与结构": 0,
+        }]
+        out = normalize(raw)
+        self.assertEqual(out["dimension_scores"]["技术正确性"], 10.0)
+        self.assertEqual(out["total"], 60, "加权 10/10/0/0 应为 60，而不是均分 50")
+
+    def test_dimension_means_ignores_bad_items(self):
+        self.assertEqual(dimension_means(None), {})
+        self.assertEqual(dimension_means([None, {"index": 1}, {"scores": {"技术正确性": "x"}}]), {})
+
+    def test_stats_line(self):
+        out = normalize(self.raw_with_scores())
+        line = stats_line(out, scored_count=2, skipped_count=1)
+        self.assertIn("本场共 2 题计分、1 题未计分", line)
+        self.assertIn("技术正确性 7.00", line)
+        self.assertIn("加权总分 70 / 100", line)
+        self.assertEqual(stats_line(None), "")
+
+    def test_per_question_without_scores_keeps_old_shape(self):
+        raw = dict(GOOD_RAW)
+        raw["per_question"] = [{"index": 1, "evidence": "a", "suggestion": "s"}]
+        got = normalize(raw)["per_question"]
+        self.assertEqual(got, [{"index": 1, "evidence": "a", "suggestion": "s"}])
 
 
 if __name__ == "__main__":

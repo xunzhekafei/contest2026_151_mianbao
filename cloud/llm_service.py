@@ -264,17 +264,58 @@ def next_question(role: str, history: list, last_answer: str,
     stage_text = (skill.get("stages") or {}).get(stage) if stage else None
     stage_name = stage_text.get("name", "") if stage_text else ""
     stage_brief = stage_text.get("brief", "") if stage_text else ""
+    progress = interview_stage.stage_progress(round_number, total_rounds) if stage else None
+    stages_skill = skill.get("stages") or {}
+
+    def _stage_name(key):
+        if key is None:
+            return "报告收尾"
+        return (stages_skill.get(key) or {}).get("name") or key
+
+    counts = interview_stage.stage_counts(total_rounds)
+    plan_line = (
+        f"【本场轮数计划】目标 {total_rounds} 轮（含开场与最后反问）："
+        f"开场 {counts.get('opening', 0)} 题、背景深挖 {counts.get('background', 0)} 题、"
+        f"技术追问 {counts.get('technical', 0)} 题、反问 {counts.get('ask_back', 0)} 题。"
+        "请按这个配额推进，不要在某一段超量或提前切段。"
+    )
     if stage_text:
-        system_prompt = system_prompt.replace(
-            "{stage_block}",
-            f"【当前阶段：{stage_text.get('name', '')}】\n{stage_text.get('instruction', '')}")
-        logger.info(f"[节奏] 第 {round_number} 轮 = {stage_text.get('name')}")
+        stage_block = f"【当前阶段：{stage_text.get('name', '')}】\n{stage_text.get('instruction', '')}"
+        if progress:
+            stage_block += (
+                f"\n（本阶段共 {progress['total']} 题，本轮是第 {progress['index']} 题，"
+                f"还剩 {progress['remaining']} 题）\n{plan_line}"
+            )
+        system_prompt = system_prompt.replace("{stage_block}", stage_block)
+        logger.info(f"[节奏] 第 {round_number} 轮 = {stage_text.get('name')}"
+                    + (f"（{progress['index']}/{progress['total']}，剩 {progress['remaining']}）"
+                       if progress else ""))
     else:
         # 查不到就整块去掉，提示词退化成"没有阶段"的样子（同参考块的优雅退化）。
         # 正常情况下第 11 轮走不到这里 —— 它被结束判据分流去生成报告了。
         logger.warning(f"[节奏] 第 {round_number} 轮查不到阶段（不该发生）")
         system_prompt = system_prompt.replace("{stage_block}\n\n", "")
         system_prompt = system_prompt.replace("{stage_block}", "")
+
+    # 阶段剩余题数 / 边界提醒（2026-12-16，从 myagent 12-07/12-08 搬来）：
+    # 本阶段只剩最后 1 题时**不能**写"不要继续问当前阶段"——模型会当场切段，
+    # 导致整场少问一题、后续阶段全部前移；要明确说"本轮仍必须问当前阶段，
+    # 下一轮才进入下一阶段"。
+    stage_reminder = ""
+    if progress:
+        next_name = _stage_name(progress["next_key"])
+        if stage == "ask_back":
+            stage_reminder = (
+                "【阶段提醒】本阶段只剩最后 1 题：本轮只问反问环节这一句，"
+                "不要给评估，也不要提前结束；问完本轮即进入报告收尾。")
+        elif progress["remaining"] == 1:
+            stage_reminder = (
+                f"【阶段提醒】本阶段只剩最后 1 题：本轮仍然必须问{stage_name}题，"
+                f"不能提前进入「{next_name}」；问完本题后，下一轮才进入「{next_name}」。")
+        else:
+            stage_reminder = (
+                f"【阶段提醒】本阶段还剩 {progress['remaining']} 题（含本轮）："
+                f"本轮必须继续问{stage_name}题，不要提前进入「{next_name}」。")
 
     # ---- 岗位关注角度（2026-10-13 加，见台账 §11.45）----
     # 五个岗位各跑一轮排练暴露的问题：换岗位**不改变追问方向** —— 按 B 方向（§11.42），
@@ -362,6 +403,8 @@ def next_question(role: str, history: list, last_answer: str,
     parts = [f"候选人回答：{last_answer}"]
     if stage_brief:
         parts.append(f"【本轮是第 {round_number} 轮 · {stage_name}】{stage_brief}")
+    if stage_reminder:
+        parts.append(stage_reminder)
     if director_hint:
         parts.append(director_hint)
     if pressure_block:
@@ -601,13 +644,18 @@ def _qa_pairs(history) -> list:
     return pairs
 
 
-def _qa_block(pairs) -> str:
-    """把配好的问答排成给模型看的编号清单。"""
+def _qa_block(pairs, voice=False) -> str:
+    """把配好的问答排成给模型看的编号清单。
+
+    voice=True 时给回答打上「语音转写」标注（2026-12-16 从 myagent 搬来）：
+    ASR 会把技术名词听错，评分要豁免拼写/同音字，但不能豁免概念错误。
+    """
     lines = []
     for pair in pairs:
         lines.append(f"第 {pair['index']} 题")
         lines.append(f"面试官：{pair['question']}")
-        lines.append(f"候选人：{pair['answer']}")
+        speaker = "候选人（%s）" % interview_spec.VOICE_MARK if voice else "候选人"
+        lines.append(f"{speaker}：{pair['answer']}")
         lines.append("")
     return "\n".join(lines).strip()
 
@@ -627,16 +675,31 @@ def _attach_questions(items, pairs) -> list:
             logger.info("[评分] 逐题复盘里出现越界题号 %r（本场共 %d 题），已丢弃",
                         item.get("index"), len(pairs))
             continue
-        out.append({
+        entry = {
             "index": pair["index"],
             "question": pair["question"],
             "evidence": item.get("evidence", ""),
             "suggestion": item.get("suggestion", ""),
-        })
+        }
+        if item.get("scores"):
+            entry["scores"] = item["scores"]
+        out.append(entry)
     return out
 
 
-def score_interview(role: str, history: list) -> dict:
+def _dimensions_inline() -> str:
+    """提示词里用来描述逐题 scores 键名的一行（维度仍然只来自 interview_spec）。"""
+    return "、".join(f"「{name}」" for name in interview_spec.DIMENSION_NAMES)
+
+
+def _scores_example() -> str:
+    """逐题 scores 的示例 JSON 片段（键名从 interview_spec 生成，不手写）。"""
+    return "{" + ", ".join(
+        f'"{name}": {7 if index % 2 == 0 else 6}'
+        for index, name in enumerate(interview_spec.DIMENSION_NAMES)) + "}"
+
+
+def score_interview(role: str, history: list, input_mode: str = "text") -> dict:
     """给一场面试打结构化评分（P2）—— 独立的一次 LLM 调用。
 
     ⚠️ 三个前提，调用方（app.py 的后台线程 `_start_scoring`）必须满足：
@@ -647,6 +710,13 @@ def score_interview(role: str, history: list) -> dict:
     3. **返回 `{}` 是正常结果**（模型抽不出 JSON、分数全越界、调用失败都一样），
        调用方只记日志、不要当异常处理。
 
+    2026-12-16 从 myagent 搬来：
+      * 无效作答（反问/问候/空回答/复制题目/主动跳过）先分类筛掉，不拉低总分，
+        单独存进 `skipped_questions`；
+      * `input_mode="voice"` 时给回答打「语音转写」标注，评分豁免 ASR 拼写错误；
+      * 逐题 `scores` 聚合出四维分（见 score_guard.normalize），summary 前由代码
+        补确定性统计行。
+
     Returns:
         `score_guard.normalize()` 收拾过的评分；任何失败都返回 `{}`。
     """
@@ -656,20 +726,48 @@ def score_interview(role: str, history: list) -> dict:
 
     system_prompt = (skill["system_prompt"]
                      .replace("{dimensions}", _dimensions_block())
+                     .replace("{score_keys}", _dimensions_inline())
+                     .replace("{score_json}", _scores_example())
                      .replace("{role}", role))
 
-    pairs = _qa_pairs(history)
-    if not pairs:
+    all_pairs = _qa_pairs(history)
+    if not all_pairs:
         logger.warning("[评分] 这场没有可评的问答（历史里没有候选人发言）")
         return {}
+
+    # 无效作答不计分（v4）：反问环节、问候、空回答、复制题目、主动跳过。
+    # 15 轮里出现 1~2 次这种输入，若按 0 分直接拉低均分，真实水平会被淹没。
+    pairs = []
+    skipped_questions = []
+    for pair in all_pairs:
+        kind = interview_spec.classify_answer(pair["question"], pair["answer"])
+        if kind == "score":
+            pairs.append(pair)
+        else:
+            skipped_questions.append({
+                "index": pair["index"],
+                "question": pair["question"],
+                "answer": pair["answer"],
+                "reason": kind,
+                "reason_text": interview_spec.SKIP_REASONS.get(kind, "未计分"),
+            })
+    if not pairs:
+        logger.warning("[评分] 没有有效回答可以评分（全部是问候/跳过/反问/空回答）")
+        return {}
+    if skipped_questions:
+        logger.info("[评分] %d 轮未计分：%s", len(skipped_questions),
+                    "、".join(sorted({q["reason_text"] for q in skipped_questions})))
+
+    voice = (input_mode == "voice")
 
     # ⚠️ 输入是**编号问答列表**，不是"整场对话原样丢进去"。两处好处：
     #   1. 模型回 per_question 时用题号指代，不会认错题；
     #   2. **把报告本身排除在评分输入之外** —— 报告在历史末尾，原样丢进去等于让
     #      评分看着自己的结论打分（锚定），评的该是问答、不是结论。
     messages = [{"role": "user",
-                 "content": f"以下是这场面试的问答记录（共 {len(pairs)} 题）：\n\n"
-                            f"{_qa_block(pairs)}\n\n"
+                 "content": f"以下是这场面试中可以计分的问答记录（共 {len(pairs)} 题，"
+                            f"题号沿用原场次编号）：\n\n"
+                            f"{_qa_block(pairs, voice=voice)}\n\n"
                             f"请给出结构化评分与逐题复盘。"}]
 
     raw = call_llm(
@@ -738,6 +836,17 @@ def score_interview(role: str, history: list) -> dict:
     if len(score["per_question"]) != len(pairs):
         logger.info("[评分] 逐题复盘覆盖 %d/%d 题",
                     len(score["per_question"]), len(pairs))
+
+    # 未计分轮次单独列出，不混进总分（同 myagent v4）
+    score["skipped_questions"] = skipped_questions
+
+    # 评分聚合确定化（同 myagent 12-08）：统计行由代码算，放在 summary 前，
+    # 不让模型复述分数造成正文与结构化数字漂移。
+    line = score_guard.stats_line(score, len(pairs), len(skipped_questions))
+    if line:
+        score["stats_line"] = line
+        model_summary = score.get("summary") or ""
+        score["summary"] = line + ("\n\n" + model_summary if model_summary else "")
 
     return score
 

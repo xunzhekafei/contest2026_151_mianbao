@@ -7,9 +7,12 @@ logger = logging.getLogger(__name__)
 
 class InterviewSession:
     def __init__(self, session_id: str, role: str, pressure: str = "标准",
-                 target_rounds: int = 10):
+                 target_rounds: int = 10, input_mode: str = "text"):
         self.session_id = session_id
         self.role = role
+        # 回答来源：voice（设备 ASR）/ text（文字演练）。
+        # 评分时 voice 回答会打「语音转写」标注，ASR 拼写错误不扣技术分（2026-12-16）。
+        self.input_mode = input_mode if input_mode in ("voice", "text") else "text"
         # 压力档位（温和 / 标准 / 压力）：**建会话时钉住**，同 role ——
         # 中途客户端传了新档位也不改（见 get_or_create_session）。
         self.pressure = pressure
@@ -82,10 +85,12 @@ class SessionManager:
         self.sessions = {}
     def get_or_create_session(self, session_id: str, role: str,
                               pressure: str = "标准",
-                              target_rounds: int = 10) -> InterviewSession:
+                              target_rounds: int = 10,
+                              input_mode: str = "text") -> InterviewSession:
         if session_id in self.sessions:
             return self.sessions[session_id]
-        session = InterviewSession(session_id, role, pressure, target_rounds)
+        session = InterviewSession(session_id, role, pressure, target_rounds,
+                                   input_mode)
         self.sessions[session_id] = session
         return session
     def discard_session(self, session_id: str) -> bool:
@@ -142,6 +147,7 @@ class SessionManager:
             "role": session.role,
             "pressure": session.pressure,
             "target_rounds": session.target_rounds,
+            "input_mode": getattr(session, "input_mode", "text"),
             "question_count": session.question_count,
             "is_finished": session.is_finished,
             # P2 的评分由**后台线程**写入（见 app.py 的 _start_scoring），所以这里

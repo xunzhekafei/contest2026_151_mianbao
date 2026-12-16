@@ -175,6 +175,10 @@ def _normalize_per_question(raw) -> list:
 
     为什么"没有建议就丢掉"：这一项存在的全部意义就是那句建议；只有题号和
     原话的条目，在页面上占一行却什么都不告诉用户。
+
+    2026-12-16（从 myagent 搬来）：每条可以带 `scores`（四个维度的逐题 0~10 分），
+    维度分由这些逐题分数求平均，不再信模型一次性给的汇总分。兼容旧格式
+    （没有 scores 时原样只保留 index/evidence/suggestion）。
     """
     if not isinstance(raw, list):
         return []
@@ -193,13 +197,74 @@ def _normalize_per_question(raw) -> list:
         if not suggestion:
             continue
         seen.add(index)
-        out.append({
+        scores = {}
+        raw_scores = item.get("scores")
+        if isinstance(raw_scores, dict):
+            for name in DIMENSIONS:
+                score = _as_score(raw_scores.get(name))
+                if score is not None:
+                    scores[name] = score
+        # 兼容平铺写法（myagent 的逐题 JSON 把维度名放在条目顶层）
+        for name in DIMENSIONS:
+            if name not in scores:
+                score = _as_score(item.get(name))
+                if score is not None:
+                    scores[name] = score
+        entry = {
             "index": index,
             "evidence": _clean_str(item.get("evidence"), EVIDENCE_MAX),
             "suggestion": suggestion,
-        })
+        }
+        if scores:
+            entry["scores"] = scores
+        out.append(entry)
     out.sort(key=lambda q: q["index"])
     return out
+
+
+def dimension_means(per_question) -> dict:
+    """从逐题评分算各维度均分（2 位小数）；没有逐题分时返回空 dict。"""
+    means = {}
+    items = [item for item in (per_question or []) if isinstance(item, dict)]
+    for name in DIMENSIONS:
+        values = []
+        for item in items:
+            scores = item.get("scores")
+            if not isinstance(scores, dict):
+                continue
+            value = scores.get(name)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                values.append(float(value))
+        if values:
+            means[name] = round(sum(values) / len(values), 2)
+    return means
+
+
+def stats_line(score, scored_count=None, skipped_count=0) -> str:
+    """确定性的统计行（不依赖模型复述）—— 放在 summary 前，避免正文与数字漂移。"""
+    if not isinstance(score, dict):
+        return ""
+    dims = [d for d in (score.get("dimensions") or []) if isinstance(d, dict)]
+    if not dims:
+        return ""
+    means = score.get("dimension_scores") if isinstance(score.get("dimension_scores"), dict) else {}
+    parts = []
+    for dim in dims:
+        name = dim.get("name", "")
+        if not name:
+            continue
+        value = means.get(name, dim.get("score"))
+        if name in means and isinstance(value, (int, float)):
+            parts.append(f"{name} {float(value):.2f}")
+        elif isinstance(value, (int, float)):
+            parts.append(f"{name} {int(value)}")
+    scored = scored_count if isinstance(scored_count, int) else len(score.get("per_question") or [])
+    head = f"本场共 {scored} 题计分"
+    if skipped_count:
+        head += f"、{skipped_count} 题未计分"
+    total = score.get("total")
+    tail = f"加权总分 {total} / 100" if isinstance(total, int) else "加权总分 —"
+    return f"{head}：{'、'.join(parts)}；{tail}。" if parts else ""
 
 
 def normalize(raw):
@@ -211,12 +276,19 @@ def normalize(raw):
          "missing":    ["工程与场景思考", ...],   # 模型漏掉的维度，如实记录
          "total":      75,                    # 0~100，**我们算的**
          "summary":    "一句话总评",
-         "per_question": [{"index", "evidence", "suggestion"}, ...],   # 可为空
+         "per_question": [{"index", "evidence", "suggestion", "scores"?}, ...],
+         "dimension_scores": {"技术正确性": 7.25, ...},   # 有逐题分时才有
          "status":     "ok"}
 
     刻意**丢掉**模型自己算的 total：它算不对，而总分是给人看的第一眼数字，
     错一位就会被当成评分不可信。缺失的维度也不补零 —— 补零等于凭空扣分，
     如实列在 `missing` 里让前端显示"未评"才是诚实的。
+
+    2026-12-16（从 myagent 12-08 搬来）：如果 per_question 里带了逐题的
+    `scores`，四个维度分改由**代码**对逐题分求平均（保留 2 位小数到
+    `dimension_scores`，展示用 0~10 整数），总分再由加权口径算；模型的
+    dimensions 只提供 evidence/comment，避免汇总与逐题数字对不上。
+    老格式（没有逐题 scores）继续用模型给的维度分，兼容历史测试与老数据。
     """
     if not isinstance(raw, dict):
         return {}
@@ -225,24 +297,36 @@ def normalize(raw):
     if not isinstance(items, list):
         return {}
 
-    dims = []
-    seen = set()
+    meta = {}
     for item in items:
         if not isinstance(item, dict):
             continue
         name = _clean_str(item.get("name"), 16)
-        if name not in DIMENSIONS or name in seen:
+        if name not in DIMENSIONS or name in meta:
             continue          # 不认识的维度直接丢，不让它污染固定的四维
-        score = _as_score(item.get("score"))
+        meta[name] = {
+            "score": _as_score(item.get("score")),
+            "evidence": _clean_str(item.get("evidence"), EVIDENCE_MAX),
+            "comment": _clean_str(item.get("comment"), COMMENT_MAX),
+        }
+
+    per_question = _normalize_per_question(raw.get("per_question"))
+    means = dimension_means(per_question)
+    dims = []
+    for name in DIMENSIONS:
+        meta_item = meta.get(name, {})
+        if name in means:
+            score = int(round(means[name]))
+        else:
+            score = meta_item.get("score")
         if score is None:
             continue
-        seen.add(name)
         dims.append({
             "name": name,
             "score": score,
             "max": MAX_SCORE,
-            "evidence": _clean_str(item.get("evidence"), EVIDENCE_MAX),
-            "comment": _clean_str(item.get("comment"), COMMENT_MAX),
+            "evidence": meta_item.get("evidence", ""),
+            "comment": meta_item.get("comment", ""),
         })
 
     if not dims:
@@ -251,18 +335,22 @@ def normalize(raw):
     # 固定顺序：前端表格与纵向对比都依赖它，不能随模型输出的顺序飘。
     dims.sort(key=lambda d: DIMENSIONS.index(d["name"]))
 
-    return {
+    out = {
         "dimensions": dims,
-        "missing": [d for d in DIMENSIONS if d not in seen],
-        "total": weighted_total(dims),
-        # 评分口径版本：成长页用它识别"跨版本不可比"（v1 均分 / v2 加权）。
+        "missing": [d for d in DIMENSIONS if d not in meta],
+        # 有逐题均分时用精确均分算加权总分（展示用的 dims.score 才四舍五入）
+        "total": weighted_total(means if means else dims),
+        # 评分口径版本：成长页用它识别"跨版本不可比"。
         "scoring_version": interview_spec.SCORING_VERSION,
         "summary": _clean_str(raw.get("summary"), SUMMARY_MAX),
         # 逐题复盘。**可能是空列表**（模型没给、或全被丢掉）—— 消费方都要能接受
         # 它为空（页面上那段就不渲染），这是老会话（没有这个字段）也能打开的前提。
-        "per_question": _normalize_per_question(raw.get("per_question")),
+        "per_question": per_question,
         "status": "ok",
     }
+    if means:
+        out["dimension_scores"] = means
+    return out
 
 
 def is_usable(score) -> bool:
