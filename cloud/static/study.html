@@ -227,8 +227,50 @@
   .chip.fuzzy { color: var(--amber); background: var(--amber-dim); border-color: #f2d9b0; }
   .chip.unknown { color: var(--err-ink); background: var(--err-dim); border-color: #f0c4c0; }
   .q-text { font-size: 22px; font-weight: 700; line-height: 1.5; letter-spacing: -.01em; margin: 0 0 16px; }
-  .reveal-wrap {
+  .self-test {
     border-top: 1px dashed var(--line); padding-top: 18px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .self-test label { font-size: 12.5px; font-weight: 600; color: var(--ink-dim); }
+  .self-test textarea {
+    width: 100%; min-height: 92px; resize: vertical;
+    font: inherit; font-size: 14px; line-height: 1.7; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--r-md); padding: 10px 12px;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .self-test textarea:hover { border-color: var(--line-strong); }
+  .self-test textarea:focus {
+    outline: none; background: #fff; border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(37,84,216,.14);
+  }
+  .self-test textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .self-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .score-result {
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--surface);
+  }
+  .score-badge {
+    flex: none; width: 78px; height: 78px; border-radius: 18px;
+    display: flex; align-items: baseline; justify-content: center; gap: 2px;
+    padding-top: 18px;
+    background: var(--brand-soft); border: 1px solid #dbe5fb;
+  }
+  .score-badge b { font-size: 32px; line-height: 1; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .score-badge span { font-size: 12px; color: var(--ink-dim); }
+  .score-badge.high { background: var(--ok-dim); border-color: #c9ebd5; }
+  .score-badge.high b { color: var(--ok-ink); }
+  .score-badge.mid { background: var(--amber-dim); border-color: #f2d9b0; }
+  .score-badge.mid b { color: var(--amber); }
+  .score-badge.low { background: var(--err-dim); border-color: #f0c4c0; }
+  .score-badge.low b { color: var(--err-ink); }
+  .score-feedback { min-width: 0; }
+  .score-feedback h3 { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; color: var(--ink-dim); margin: 0 0 4px; }
+  .score-feedback p { font-size: 14px; line-height: 1.65; color: var(--ink-2); margin: 0; }
+  .score-error { font-size: 12.5px; color: var(--err-ink); }
+  .reveal-wrap {
+    padding-top: 14px;
     display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   }
   .hint-inline { font-size: 12.5px; color: var(--ink-dim); margin: 0; }
@@ -406,6 +448,24 @@
         </div>
         <h2 class="q-text" id="qText">加载中…</h2>
 
+        <div class="self-test" id="selfTest">
+          <label for="userAnswer">先写下你的回答（可只写要点）</label>
+          <textarea id="userAnswer" rows="3" maxlength="1200"
+            placeholder="用自己的话回答这道题，提交后对照参考答案给 1~10 分"></textarea>
+          <div class="self-actions">
+            <button type="button" class="btn primary" id="scoreBtn">提交评分</button>
+            <span class="hint-inline" id="scoreHint">按参考答案与要点给 1~10 分；Ctrl / ⌘ + Enter 提交</span>
+          </div>
+          <div class="score-result" id="scoreResult" hidden aria-live="polite">
+            <div class="score-badge" id="scoreBadge"><b id="scoreNum">0</b><span>/ 10</span></div>
+            <div class="score-feedback">
+              <h3>评分反馈</h3>
+              <p id="scoreComment"></p>
+            </div>
+          </div>
+          <div class="score-error" id="scoreError" hidden></div>
+        </div>
+
         <div id="answerArea" class="answer-area" hidden>
           <div class="answer-block">
             <h3>参考答案</h3>
@@ -485,6 +545,14 @@
   var elNextReview = document.getElementById("nextReview");
   var elPrev = document.getElementById("prevBtn");
   var elNext = document.getElementById("nextBtn");
+  var elSelfTest = document.getElementById("selfTest");
+  var elAnswerInput = document.getElementById("userAnswer");
+  var elScoreBtn = document.getElementById("scoreBtn");
+  var elScoreResult = document.getElementById("scoreResult");
+  var elScoreBadge = document.getElementById("scoreBadge");
+  var elScoreNum = document.getElementById("scoreNum");
+  var elScoreComment = document.getElementById("scoreComment");
+  var elScoreError = document.getElementById("scoreError");
   var elSyncText = document.getElementById("syncText");
   var elProgressFill = document.getElementById("progressFill");
   var elProgressBar = document.getElementById("progressBar");
@@ -498,8 +566,12 @@
     current: 0,
     revealed: false,
     user: null,
-    lastId: ""
+    lastId: "",
+    drafts: {},        // question_id -> 用户写的回答草稿（仅内存）
+    lastRenderedQid: "",
+    scoring: false
   };
+  var scoreSeq = 0;
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -653,6 +725,7 @@
       elState.hidden = true;
       elState.className = "chip soft";
       elQText.textContent = "当前筛选下没有题目";
+      elSelfTest.hidden = true;
       elAnswerArea.hidden = true;
       elRevealWrap.hidden = true;
       elMarkRow.hidden = true;
@@ -661,9 +734,15 @@
       elNext.disabled = true;
       return;
     }
+    elSelfTest.hidden = false;
     if (filtered.indexOf(state.current) < 0) state.current = filtered[0];
     var q = qs[state.current];
     var item = state.items[q.id] || {};
+    if (state.lastRenderedQid !== q.id) {
+      state.lastRenderedQid = q.id;
+      elAnswerInput.value = state.drafts[q.id] || "";
+      resetScoreUI();
+    }
     var pos = filtered.indexOf(state.current);
     elIndex.textContent = "第 " + (state.current + 1) + " / " + qs.length + " 题";
     elCategory.textContent = q.category || "通用";
@@ -707,6 +786,71 @@
     var html = "";
     for (var i = 0; i < (values || []).length; i++) html += "<li>" + esc(values[i]) + "</li>";
     container.innerHTML = html;
+  }
+
+  function resetScoreUI() {
+    scoreSeq++;
+    state.scoring = false;
+    elScoreResult.hidden = true;
+    elScoreBadge.className = "score-badge";
+    elScoreNum.textContent = "0";
+    elScoreComment.textContent = "";
+    elScoreError.hidden = true;
+    elScoreError.textContent = "";
+    elScoreBtn.disabled = false;
+    elScoreBtn.textContent = "提交评分";
+  }
+
+  function submitScore() {
+    var q = currentQuestion();
+    if (!q || !state.pack || state.scoring) return;
+    var answer = elAnswerInput.value.trim();
+    if (!answer) {
+      elScoreError.textContent = "先写一点你的回答，再提交评分。";
+      elScoreError.hidden = false;
+      elAnswerInput.focus();
+      return;
+    }
+    var seq = ++scoreSeq;
+    var qid = q.id;
+    state.scoring = true;
+    elScoreError.hidden = true;
+    elScoreError.textContent = "";
+    elScoreResult.hidden = true;
+    elScoreBtn.disabled = true;
+    elScoreBtn.textContent = "评分中…";
+    function finish() {
+      if (seq !== scoreSeq) return;
+      state.scoring = false;
+      elScoreBtn.disabled = false;
+      elScoreBtn.textContent = "提交评分";
+    }
+    fetch("/api/study/score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pack_id: state.pack.pack_id, question_id: qid, answer: answer })
+    }).then(function (r) {
+      return r.json().then(function (d) {
+        if (!r.ok || d.error) throw new Error(d.error || ("HTTP " + r.status));
+        return d;
+      });
+    }).then(function (d) {
+      if (seq !== scoreSeq) return;
+      var n = Number(d.score);
+      if (!isFinite(n)) throw new Error("评分结果格式不对");
+      elScoreNum.textContent = String(n);
+      elScoreComment.textContent = d.comment || "";
+      elScoreBadge.className = "score-badge " + (n >= 8 ? "high" : (n >= 6 ? "mid" : "low"));
+      elScoreResult.hidden = false;
+      state.revealed = true;
+      renderCard();
+      finish();
+    }).catch(function (e) {
+      if (seq !== scoreSeq) return;
+      elScoreError.textContent = e.message || "评分失败，请稍后重试";
+      elScoreError.hidden = false;
+      finish();
+    });
   }
 
   function renderAll() {
@@ -849,6 +993,18 @@
     var filtered = filteredIndices();
     var pos = filtered.indexOf(state.current);
     if (pos > 0) selectQuestion(filtered[pos - 1], false);
+  });
+  elAnswerInput.addEventListener("input", function () {
+    var q = currentQuestion();
+    if (q) state.drafts[q.id] = elAnswerInput.value;
+    if (!elScoreError.hidden) { elScoreError.hidden = true; elScoreError.textContent = ""; }
+  });
+  elScoreBtn.addEventListener("click", submitScore);
+  elAnswerInput.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      submitScore();
+    }
   });
   elNext.addEventListener("click", function () {
     var filtered = filteredIndices();

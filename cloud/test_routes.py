@@ -853,6 +853,34 @@ class TestStudyRoutes(RouteTestCase):
             self.client.post("/api/study/progress",
                              json={"pack_id": "nope", "items": {}}).status_code, 404)
 
+    def test_score_answer_uses_server_reference_and_returns_score(self):
+        with mock.patch.object(cloud_app, "score_study_answer",
+                               return_value={"score": 8, "comment": "覆盖主要要点"}) as patched:
+            resp = self.client.post("/api/study/score", json={
+                "pack_id": self.PACK, "question_id": "ai-app-001",
+                "answer": "RAG 是检索增强生成，先检索再生成。"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json(), {"score": 8, "comment": "覆盖主要要点"})
+        args = patched.call_args.args
+        self.assertIn("RAG", args[0])
+        self.assertTrue(args[2], "参考答案必须从服务端题单读取")
+        self.assertTrue(args[3], "要点也要从服务端题单读取")
+
+    def test_score_answer_validation_and_failure(self):
+        resp = self.client.post("/api/study/score", json={
+            "pack_id": self.PACK, "question_id": "ai-app-001", "answer": "  "})
+        self.assertEqual(resp.status_code, 400)
+        resp = self.client.post("/api/study/score", json={
+            "pack_id": "nope", "question_id": "ai-app-001", "answer": "回答"})
+        self.assertEqual(resp.status_code, 404)
+        resp = self.client.post("/api/study/score", json={
+            "pack_id": self.PACK, "question_id": "nope", "answer": "回答"})
+        self.assertEqual(resp.status_code, 404)
+        with mock.patch.object(cloud_app, "score_study_answer", return_value={}):
+            resp = self.client.post("/api/study/score", json={
+                "pack_id": self.PACK, "question_id": "ai-app-001", "answer": "回答"})
+        self.assertEqual(resp.status_code, 502)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

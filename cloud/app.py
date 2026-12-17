@@ -14,7 +14,8 @@ import collections
 import html as html_mod
 import logging
 from llm_service import (DEFAULT_PRESSURE, PRESSURE_LEVELS, extract_note,
-                         llm_interview, review_one, score_interview)
+                         llm_interview, review_one, score_interview,
+                         score_study_answer)
 from asr_service import asr_audio_to_text
 from tts_service import tts_text_to_audio
 from reply_guard import flatten_for_tts, strip_meta
@@ -1271,6 +1272,31 @@ def study_save_progress():
     if not ok:
         return jsonify({"error": "保存失败"}), 500
     return jsonify({"ok": True})
+
+
+@app.route('/api/study/score', methods=['POST'])
+def study_score_answer():
+    """固定题目自测评分（1~10）：服务端从题单查参考答案，不信任客户端提交的答案文本。"""
+    data = request.get_json(silent=True) or {}
+    pack = study_store.get_pack(data.get("pack_id", ""))
+    if not pack:
+        return jsonify({"error": "题单不存在"}), 404
+    qid = str(data.get("question_id") or "")
+    question = next((q for q in pack.get("questions", [])
+                     if isinstance(q, dict) and q.get("id") == qid), None)
+    if not question:
+        return jsonify({"error": "题目不存在"}), 404
+    answer = str(data.get("answer") or "").strip()
+    if not answer:
+        return jsonify({"error": "请先写下你的回答"}), 400
+    if len(answer) > 4000:
+        return jsonify({"error": "回答太长，请精简到 4000 字以内"}), 400
+    result = score_study_answer(question.get("question", ""), answer,
+                                question.get("answer", ""),
+                                question.get("key_points") or [])
+    if not result:
+        return jsonify({"error": "评分服务暂时不可用，请稍后重试"}), 502
+    return jsonify(result)
 
 
 @app.route('/history', methods=['GET'])

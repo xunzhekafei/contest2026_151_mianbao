@@ -851,6 +851,56 @@ def score_interview(role: str, history: list, input_mode: str = "text") -> dict:
     return score
 
 
+def score_study_answer(question: str, answer: str, reference_answer: str,
+                       key_points=None) -> dict:
+    """固定题目学习：对照参考答案给用户回答打 1~10 分（2026-12-17）。
+
+    返回 {"score": int, "comment": str}；模型失败/输出不可解析时返回 {}。
+    不写回任何会话或成绩，纯即时反馈。
+    """
+    answer = (answer or "").strip()
+    if not answer:
+        return {}
+    skill = load_skill("study_answer_score")
+    if not skill or not (skill.get("system_prompt") or "").strip():
+        return {}
+    points = [str(p).strip() for p in (key_points or []) if str(p).strip()]
+    points_text = "\n".join(f"- {p}" for p in points) or "（无）"
+    user_content = (
+        f"题目：{question}\n\n"
+        f"参考答案：{reference_answer}\n\n"
+        f"参考要点：\n{points_text}\n\n"
+        f"用户的回答：\n{answer}\n\n"
+        "请按评分标准给出 1~10 的整数分数和一句具体反馈（只输出 JSON）。"
+    )
+    raw = call_llm(
+        system_prompt=skill["system_prompt"],
+        messages=[{"role": "user", "content": user_content}],
+        temperature=skill.get("temperature", 0.2),
+        max_tokens=skill.get("max_tokens", 300),
+    )
+    if not raw:
+        return {}
+    parsed = score_guard.extract_json(raw)
+    if not isinstance(parsed, dict):
+        return {}
+    value = parsed.get("score")
+    if isinstance(value, bool) or value is None:
+        return {}
+    if isinstance(value, str):
+        try:
+            value = float(value.strip().rstrip("分"))
+        except ValueError:
+            return {}
+    if not isinstance(value, (int, float)):
+        return {}
+    score = int(max(1, min(10, round(value))))
+    comment = " ".join(str(parsed.get("comment") or "").split())[:120]
+    if not comment:
+        comment = "对照参考要点再完善一下。"
+    return {"score": score, "comment": comment}
+
+
 def check_timeout(role: str, timeout_duration: int, partial_answer: str = "") -> dict:
     """
     Skill: check_timeout — 用户回答超时打断

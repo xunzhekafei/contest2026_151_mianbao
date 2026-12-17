@@ -644,5 +644,49 @@ class TestScoringV5(unittest.TestCase):
         self.assertEqual(patched.call_count, 0)
 
 
+class TestStudyAnswerScore(unittest.TestCase):
+    """固定题目自测评分（2026-12-17）：1~10 分 + 一句反馈，失败返回 {}。"""
+
+    def call(self, reply, answer="我负责检索链路，用了混合检索和重排。"):
+        with mock.patch.object(llm_service, "call_llm", return_value=reply) as patched:
+            result = llm_service.score_study_answer(
+                "什么是 RAG？", answer, "RAG 是检索增强生成……", ["先检索", "再生成"])
+        return result, patched
+
+    def test_happy_path_and_prompt_contains_reference(self):
+        out, patched = self.call('{"score": 8, "comment": "覆盖了要点，但没说引用来源。"}')
+        self.assertEqual(out, {"score": 8, "comment": "覆盖了要点，但没说引用来源。"})
+        user = patched.call_args.kwargs["messages"][0]["content"]
+        self.assertIn("什么是 RAG？", user)
+        self.assertIn("RAG 是检索增强生成", user)
+        self.assertIn("- 先检索", user)
+        self.assertIn("我负责检索链路", user)
+
+    def test_score_clamped_and_string_accepted(self):
+        out, _ = self.call('{"score": "12分", "comment": "很好"}')
+        self.assertEqual(out["score"], 10)
+        out, _ = self.call('{"score": 0, "comment": "没答"}')
+        self.assertEqual(out["score"], 1)
+        out, _ = self.call('{"score": true, "comment": "x"}')
+        self.assertEqual(out, {})
+        out, _ = self.call('{"score": "优秀", "comment": "x"}')
+        self.assertEqual(out, {})
+
+    def test_bad_or_empty_output_returns_empty(self):
+        for reply in ("", "不是 JSON", "{}", '{"score": 8}'):
+            with self.subTest(reply=reply):
+                out, _ = self.call(reply)
+                if reply == '{"score": 8}':
+                    self.assertEqual(out["score"], 8)
+                    self.assertTrue(out["comment"])
+                else:
+                    self.assertEqual(out, {})
+
+    def test_empty_answer_makes_no_call(self):
+        with mock.patch.object(llm_service, "call_llm") as patched:
+            self.assertEqual(llm_service.score_study_answer("题", "  ", "答案", []), {})
+        self.assertEqual(patched.call_count, 0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
