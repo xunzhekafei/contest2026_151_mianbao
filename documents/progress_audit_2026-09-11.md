@@ -4755,3 +4755,27 @@ MD 导出含笔记节、PDF 200 且 `%PDF` 头正常。
     缺少具体取舍、误报控制缺少指标（precision@recall、FPR 约束）与在线监控闭环。
 * 达到默认 max-rounds 2（初稿 + 重答一次）仍未过，按设计标 failed 保留理由，未自动
   再无限重答；可直接用失败理由人工补写，或对这两题用 `--max-rounds 3` 再跑一轮。
+
+### 11.97 上下文压缩前交接快照（2026-12-18）
+
+**当前最新提交**：`1087a73`（已推送 origin/dev-ai-contest-2026），包含：
+学习线 `/study` + 自测评分、复核 Agent `study-review-agent/`、8 岗位合并（大模型算法工程师并入
+算法工程师）、试跑 8 岗位×2 题结果。
+
+**状态**
+- 学习页 `/study` 可用（Flask 目前未在后台运行）；`study/packs/ai-app-basic-30.json` 30 题已 reviewed；
+- 岗位 8 个，算法工程师 253 题；固件新镜像 `6bcd365d…` 已在 `D:\面包包\firmware\`（含 8 岗位，
+  未上板验证 K3）；
+- 复核 Agent：`queue_questions.py`（支持 `--all-roles --per-role N`，默认只排除 `study/packs`，
+  不排除旧 inbox 批次）、`review_agent.py`（双评分 ≥9、低分必附理由、失败重答一次、默认
+  concurrency 4 / max-rounds 2；`trusted/open-source` 可直接采用）；
+- 试跑 8 岗位×2 题：14 通过 / 2 失败（q-e8fc1e062c、q-ac6b7cadb0，理由见 §11.96）；结果在
+  `study-review-agent/outbox/trial-8-roles-2each.reviewed.json`；通过的 14 题尚未合并进 study packs。
+
+**下一步（用户已指定）**
+1. 每个岗位 3 道题（8×3=24）同时进行试跑；先 `queue_questions.py --all-roles --per-role 3`
+   （注意避免与试跑 2 题的 16 道重复），再 `review_agent.py --concurrency 6~8 --max-rounds 2`，
+   观察 429/耗时；失败题保留理由或 `--max-rounds 3` 再跑。
+2. 通过题合并进 `study/packs/` 并在 `/study` 展示。
+3. 开源答案（MIT/Apache/CC0）用 `--answers-json` 接入并标 trusted；网络允许时再做批量抽取。
+4. 其它待办：F26 占位测试场清理（暂缓）；新镜像上板验 K3 8 岗位。
