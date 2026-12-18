@@ -4688,3 +4688,35 @@ MD 导出含笔记节、PDF 200 且 `%PDF` 头正常。
 * 真实冒烟：`POST /api/study/score` 给「什么是 RAG」回答 → 7 分 + 指出漏了知识截止/
   无需微调两个要点；Playwright 实测评分展示、自动展开答案、切题重置与草稿恢复、
   390px 无横向溢出、控制台 0 错误。
+
+### 11.95 固定题目答案复核 Agent（study-review-agent/，2026-12-18）
+
+**需求**：学习题单的答案需要质量闸门；另开一个独立目录搭建复核 Agent，支持按岗位/数量
+把题目放进批次，答案生成后经过双评审。
+
+**实现**
+* `study-review-agent/review_agent.py`：
+  - 流程：无答案先让模型写一版（answer / key_points / pitfalls / follow_ups）→ 对当前
+    答案调用模型**两次独立评分**（0~10，温度 0.1 / 0.4）→ 两次都 ≥ 9 通过；
+    否则把低于 9 分的具体理由交给模型**重新作答一次**并再评，最多 `--max-rounds`
+    （默认 2 轮 = 初稿 + 重答一次）；仍未通过标 failed 并保留每轮分数/理由；
+  - 9 分以下缺理由判该次评分无效并重试；布尔/非数字分数拒绝；网络/解析失败退避重试；
+  - `trusted: true` 或 `origin: open-source` 且有答案的题直接采用、不调用模型
+    （`--review-trusted` 可强制复核）；支持输入文件或目录、并发线程池；
+  - 输出 `outbox/*.reviewed.json`：含 `reviewed / review_status / reviewed_at / review`
+    （每轮答案、两个评分与理由、final_scores、error）。
+* `study-review-agent/queue_questions.py`：按「岗位 + 数量」从现有 9 岗位题库取题生成
+  `inbox/*.json`（用 `question_bank.normalize_role` 支持别名、默认跳过 `study/packs`
+  已有题、可 `--shuffle --seed`、可 `--answers-json` 合并开源答案并标 trusted）；
+  `--list-roles` 列出各岗位题量。
+* `study-review-agent/README.md` / `requirements.txt` / `test_review_agent.py`（9 项离线假模型
+  单测：双 9 通过、失败重答通过、缺理由重试、trusted 跳过、最大轮数失败等）。
+* 已验证：离线单测 9/9 通过；queue 生成 3 题试跑；真实 MIMO 单题试跑（无需人工写初稿）
+  writer + 双评分一次通过（9, 9）；trusted 条目无模型调用直接通过。
+* 并发建议：脚本 `--concurrency` 可配；每道题一轮 2 次顺序评分，建议默认 4、
+  稳定后最多 6、不建议超过 8；首批建议 10~20 题观察耗时/失败率/429。
+* **岗位核查**：commit `5b8ecbf`（11-26，前/后/算法题库）已把云端 `question_bank.py`、
+  `skills/next_question.json` 和固件 `app_config.h` 改为 9 岗位（前端/后端/算法）；
+  但检查当前 `D:\面包包\firmware` 镜像（3131ebe2）字符串没有「前端工程师」「后端开发工程师」，
+  说明上次编镜像时 VM 的 app_config.h 仍是旧 6 岗位版——源码已加、镜像未带入，
+  下次烧录前需把 app_config.h 同步到 VM 重新编译并上板验 K3 切 9 岗位。
