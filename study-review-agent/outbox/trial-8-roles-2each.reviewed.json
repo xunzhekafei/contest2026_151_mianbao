@@ -1,0 +1,1125 @@
+{
+  "agent": "study-answer-review-agent",
+  "model": "mimo-v2.6-flash",
+  "threshold": 9,
+  "max_rounds": 2,
+  "created_at": "2026-12-18T22:26:19",
+  "finished_at": "2026-12-18T22:29:16",
+  "summary": {
+    "total": 16,
+    "passed": 14,
+    "failed": 2,
+    "trusted": 0
+  },
+  "items": [
+    {
+      "id": "q-3d22cd9971",
+      "role": "AI 应用开发",
+      "category": "Prompt Engineering 面试题",
+      "difficulty": "",
+      "question": "什么是Self Consistency?如何提升推理准确率?",
+      "answer": "Self Consistency 是一种通过多次采样、投票来提升推理准确率的方法。核心思路是：对同一个问题用不同路径多次采样生成答案，然后对结果做多数投票（majority voting），取出现最多的答案作为最终输出。它假设正确答案更容易被多条独立推理路径共同命中，而错误路径往往各不相同。相比单次贪心解码，Self Consistency 能显著缓解模型在数学、逻辑等任务上偶发的推理错误。实现上通常结合 temperature > 0 的采样，采样 5~40 条路径后统计答案频次。取舍在于：准确率提升的代价是推理成本成倍增加，且需要任务有可投票的离散答案；对开放式生成类任务则不适用。工程上可配合多数投票阈值、路径多样性控制（如不同 prompt 变体）来平衡效果与开销。",
+      "key_points": [
+        "多次采样不同推理路径后做多数投票",
+        "正确答案更易被多条路径共同命中",
+        "需 temperature>0 采样且答案可离散统计",
+        "显著提升数学逻辑类任务准确率",
+        "代价是推理成本成倍增加"
+      ],
+      "pitfalls": [
+        "对开放式生成任务强行投票，效果有限",
+        "采样路径同质化严重，投票失去多样性",
+        "忽略成本，盲目加大采样次数"
+      ],
+      "follow_ups": [
+        "Self Consistency 和 Chain-of-Thought 是什么关系？",
+        "如何在实际服务中控制 Self Consistency 的延迟与成本？"
+      ],
+      "source": "question_bank:zh_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "Self Consistency 是一种通过多次采样、投票来提升推理准确率的方法。核心思路是：对同一个问题用不同路径多次采样生成答案，然后对结果做多数投票（majority voting），取出现最多的答案作为最终输出。它假设正确答案更容易被多条独立推理路径共同命中，而错误路径往往各不相同。相比单次贪心解码，Self Consistency 能显著缓解模型在数学、逻辑等任务上偶发的推理错误。实现上通常结合 temperature > 0 的采样，采样 5~40 条路径后统计答案频次。取舍在于：准确率提升的代价是推理成本成倍增加，且需要任务有可投票的离散答案；对开放式生成类任务则不适用。工程上可配合多数投票阈值、路径多样性控制（如不同 prompt 变体）来平衡效果与开销。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "准确覆盖核心机制（多次采样+多数投票）、假设前提、与贪心解码对比、实现要点（temperature>0、采样条数）、成本与适用性取舍，还补充了工程实践（阈值、路径多样性）。可再补充的一点：可提及与 CoT 的关系或在具体任务上的典型提升幅度。"
+              },
+              {
+                "score": 9,
+                "reason": "准确定义了 Self Consistency 的核心机制（多次采样+多数投票），说明了正确答案更易被多条路径命中的假设，覆盖了实现要点（temperature>0、采样数量）、成本取舍和适用边界（需离散答案、开放式任务不适用），并补充了工程上的多样性控制。可再补充的一点：可提及与 CoT 的关系及在特定基准上的典型提升幅度。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:26:48"
+      }
+    },
+    {
+      "id": "q-1c7bf84fd4",
+      "role": "AI 应用开发",
+      "category": "Prompt Engineering 面试题",
+      "difficulty": "",
+      "question": "什么是Tree of Thoughts(ToT)?与CoT的区别?",
+      "answer": "Tree of Thoughts(ToT)是一种把推理过程组织成树状搜索的提示框架:每一步把当前状态展开成若干候选\"思考\",用评估函数给这些中间状态打分,再按策略(如 BFS/DFS)保留最有希望的分支继续探索,必要时回溯。相比 Chain of Thought(CoT)的单链线性推导,ToT 引入了分支、评估与回溯,因此在需要规划、探索或多步决策的任务(如 24 点、填字、开放写作)上表现更好,代价是调用次数和 token 消耗显著增加,评估器质量也直接决定效果。工程上一般先用 CoT/自洽性满足大部分需求,只有在错误会累积、需要试错的场景再上 ToT,并注意控制分支宽度和深度以平衡成本。",
+      "key_points": [
+        "ToT 将推理展开为树,含分支、评估与回溯",
+        "每步生成候选思考并打分,按策略保留最优分支",
+        "CoT 是单链线性推导,无回溯与全局比较",
+        "ToT 效果更好但 token 与调用成本更高",
+        "评估器质量与分支宽度是关键取舍点"
+      ],
+      "pitfalls": [
+        "把 ToT 简单等同于\"多生成几条 CoT 再投票\"",
+        "忽略评估函数质量对搜索结果的决定性影响",
+        "在简单任务上盲目使用 ToT 造成成本浪费"
+      ],
+      "follow_ups": [
+        "ToT 的评估器可以怎么设计?没有外部评分时怎么办?",
+        "ToT 与 Self-Consistency、ReAct 在使用场景上如何区分?"
+      ],
+      "source": "question_bank:zh_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "Tree of Thoughts(ToT)是一种把推理过程组织成树状搜索的提示框架:每一步把当前状态展开成若干候选\"思考\",用评估函数给这些中间状态打分,再按策略(如 BFS/DFS)保留最有希望的分支继续探索,必要时回溯。相比 Chain of Thought(CoT)的单链线性推导,ToT 引入了分支、评估与回溯,因此在需要规划、探索或多步决策的任务(如 24 点、填字、开放写作)上表现更好,代价是调用次数和 token 消耗显著增加,评估器质量也直接决定效果。工程上一般先用 CoT/自洽性满足大部分需求,只有在错误会累积、需要试错的场景再上 ToT,并注意控制分支宽度和深度以平衡成本。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "准确定义了ToT的树状搜索机制(展开、评估、策略、回溯),与CoT的单链对比清晰,并补充了适用场景、成本取舍和工程落地建议,覆盖全面且无明显错误。"
+              },
+              {
+                "score": 9,
+                "reason": "准确定义了ToT的树状搜索机制(展开、评估、策略、回溯),与CoT的对比清晰,并补充了适用场景、成本取舍和工程建议,覆盖全面且无明显错误。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:26:41"
+      }
+    },
+    {
+      "id": "q-b30f66d294",
+      "role": "前端工程师",
+      "category": "ECMAScript",
+      "difficulty": "",
+      "question": "什么是TC39委员会？它在JavaScript标准制定中的作用是什么？",
+      "answer": "TC39 是 ECMA International 下的第 39 号技术委员会，全称 Technical Committee 39，专门负责 ECMAScript 语言标准的制定与演进，也就是我们常说的 JavaScript 语言规范。它的成员包括各大科技公司、开源组织和社区代表，通过公开的流程推动语言特性从提案到落地。具体作用上，TC39 负责维护和更新 ECMAScript 规范文档，评审并推进新特性提案，每个特性要经过五个阶段：Stage 0 提案、Stage 1 候选、Stage 2 初步设计、Stage 3 候选标准、Stage 4 正式纳入规范。作为前端工程师，关注 TC39 的动态能帮助我们提前了解语言发展方向，合理规划技术选型，比如是否需要 polyfill 或转译。需要注意的是，TC39 只负责语言核心，不涉及 DOM、BOM 等 Web API，那些由 W3C 等组织负责。",
+      "key_points": [
+        "TC39 是 ECMA 下负责 ECMAScript 标准的技术委员会",
+        "特性提案经历 Stage 0 到 Stage 4 五个阶段",
+        "维护规范文档并评审推进新语言特性",
+        "只管语言核心，DOM/BOM 由 W3C 负责"
+      ],
+      "pitfalls": [
+        "把 TC39 和 W3C 职责混淆，以为它也管 DOM API",
+        "认为 Stage 1 或 Stage 2 的特性已可生产使用",
+        "误以为 TC39 是公司内部组织而非国际标准委员会"
+      ],
+      "follow_ups": [
+        "一个新特性从提案到进入规范通常需要多久？",
+        "如何跟进 TC39 提案动态并评估是否在项目中使用？"
+      ],
+      "source": "question_bank:fe_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "TC39 是 ECMA International 下的第 39 号技术委员会，全称 Technical Committee 39，专门负责 ECMAScript 语言标准的制定与演进，也就是我们常说的 JavaScript 语言规范。它的成员包括各大科技公司、开源组织和社区代表，通过公开的流程推动语言特性从提案到落地。具体作用上，TC39 负责维护和更新 ECMAScript 规范文档，评审并推进新特性提案，每个特性要经过五个阶段：Stage 0 提案、Stage 1 候选、Stage 2 初步设计、Stage 3 候选标准、Stage 4 正式纳入规范。作为前端工程师，关注 TC39 的动态能帮助我们提前了解语言发展方向，合理规划技术选型，比如是否需要 polyfill 或转译。需要注意的是，TC39 只负责语言核心，不涉及 DOM、BOM 等 Web API，那些由 W3C 等组织负责。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "准确定义了TC39的归属与职责，完整覆盖了提案五阶段流程，并补充了与W3C的边界区分及对工程实践的意义，关键要点基本无遗漏。"
+              },
+              {
+                "score": 9,
+                "reason": "准确定义了TC39的隶属关系与职责，完整覆盖了提案五阶段流程，并正确指出TC39只负责ECMAScript核心、不涉及DOM/BOM（由W3C等负责）这一常见误区，还结合前端工程实践（polyfill/转译）说明了关注意义。可再补充的细节：Stage 0实际为「稻草人/任意想法」阶段，且各阶段的正式名称与门槛（如进入Stage 4需至少两个独立实现）可更精确，但不影响整体准确性。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:26:43"
+      }
+    },
+    {
+      "id": "q-d7d1681d96",
+      "role": "前端工程师",
+      "category": "ECMAScript",
+      "difficulty": "",
+      "question": "请列举ESNext中引入的一些新特性或提案，并解释其作用",
+      "answer": "结论：ESNext 是持续演进的规范，近年落地较多的包括：可选链 ?.、空值合并 ??、逻辑赋值 ||= &&= ??=、Promise.allSettled 与 Promise.any、BigInt、Object.fromEntries、Object.hasOwn、Array.prototype.at、String.prototype.replaceAll、顶层 await、类字段与 # 私有字段、正则命名捕获组与 matchAll、Error cause 等。作用上：?. 和 ?? 解决深层取值与默认值判空冗余，避免 && 短路的 falsy 误判；逻辑赋值简化状态更新；Promise.allSettled 补齐全量聚合，Promise.any 只要一个成功即 resolve，适合竞速场景；BigInt 支持超安全整数运算；Object.hasOwn 替代易被原型污染的 hasOwnProperty 调用；Array.at 支持负索引取值；顶层 await 简化模块初始化；# 私有字段提供真正封装。取舍上：提案分 stage 0-4，只有进入正式规范才可依赖，落地需配合 Babel/SWC 与 polyfill；?. 与 ?? 不能混用替代三元；BigInt 不能与 Number 混算；顶层 await 会影响模块加载顺序；Decorators、Record/Tuple 等仍处提案阶段，需谨慎评估。",
+      "key_points": [
+        "可选链与空值合并解决判空冗余",
+        "Promise.any 与 allSettled 补齐聚合语义",
+        "BigInt 支持超安全整数运算",
+        "Object.hasOwn、Array.at 等简化常用操作",
+        "提案分阶段需配合构建与 polyfill"
+      ],
+      "pitfalls": [
+        "把 structuredClone 等 Web API 当作 ESNext 特性",
+        "误以为所有 ESNext 提案都已可直接使用",
+        "BigInt 与 Number 混算导致类型错误"
+      ],
+      "follow_ups": [],
+      "source": "question_bank:fe_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：ESNext 是持续演进的规范，近年落地较多的包括可选链 ?.、空值合并 ??、逻辑赋值 ||= &&= ??=、Promise.allSettled/allAny、BigInt、Object.fromEntries、String.prototype.replaceAll、顶层 await、类字段与私有字段 #、正则命名捕获组与 matchAll、Error cause、结构化克隆相关的符号等。作用上：?. 和 ?? 主要解决深层取值与默认值的判空冗余，避免 && 短路带来的 falsy 误判；逻辑赋值简化状态更新；Promise.allSettled/allAny 补齐批量异步的聚合语义；BigInt 支持超过 Number.MAX_SAFE_INTEGER 的整数运算；顶层 await 让模块顶层直接 await，简化初始化；类字段与 #私有字段提供真正的封装，替代下划线约定；replaceAll、matchAll、命名捕获组提升字符串与正则的可读性；Error cause 保留错误链路便于排查。取舍上要注意：提案进入 ESNext 分阶段（stage 0-4），只有进入正式规范的特性才可依赖，落地需配合构建工具（如 Babel、SWC）与目标环境的 polyfill；?. 与 ?? 不能混用替代三元，逻辑赋值对 getter/setter 有副作用差异，BigInt 不能与 Number 混算，顶层 await 会影响模块加载顺序。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "覆盖了大量ESNext特性且作用解释准确，还给出了分阶段提案、构建/polyfill落地与若干取舍（BigInt混算、顶层await加载顺序、逻辑赋值副作用）。可再补充的点：个别表述略含糊（如「结构化克隆相关的符号」并非ESNext提案），以及可举一两个具体代码示例。"
+              },
+              {
+                "score": 8,
+                "reason": "覆盖了主要新特性并给出作用与取舍，方向正确、较具体；但个别点表述不严谨：'结构化克隆相关的符号'并非 ESNext 特性（应为 Symbol 系列或 structuredClone API，且 structuredClone 是 Web API），Promise.allAny 表述含混（应为 Promise.any），且遗漏了近年较重要的提案如 Record/Tuple、Decorators、Array.prototype.at、Object.hasOwn 等。"
+              }
+            ],
+            "passed": false
+          },
+          {
+            "round": 2,
+            "answer": "结论：ESNext 是持续演进的规范，近年落地较多的包括：可选链 ?.、空值合并 ??、逻辑赋值 ||= &&= ??=、Promise.allSettled 与 Promise.any、BigInt、Object.fromEntries、Object.hasOwn、Array.prototype.at、String.prototype.replaceAll、顶层 await、类字段与 # 私有字段、正则命名捕获组与 matchAll、Error cause 等。作用上：?. 和 ?? 解决深层取值与默认值判空冗余，避免 && 短路的 falsy 误判；逻辑赋值简化状态更新；Promise.allSettled 补齐全量聚合，Promise.any 只要一个成功即 resolve，适合竞速场景；BigInt 支持超安全整数运算；Object.hasOwn 替代易被原型污染的 hasOwnProperty 调用；Array.at 支持负索引取值；顶层 await 简化模块初始化；# 私有字段提供真正封装。取舍上：提案分 stage 0-4，只有进入正式规范才可依赖，落地需配合 Babel/SWC 与 polyfill；?. 与 ?? 不能混用替代三元；BigInt 不能与 Number 混算；顶层 await 会影响模块加载顺序；Decorators、Record/Tuple 等仍处提案阶段，需谨慎评估。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "覆盖了大量ESNext关键特性并解释了作用与取舍，还提到stage流程、polyfill与提案风险，基本无遗漏；可再补充个别机制细节（如Promise.any的AggregateError、逻辑赋值的短路语义）即可满分。"
+              },
+              {
+                "score": 9,
+                "reason": "覆盖了大量 ESNext 关键特性并解释了作用与取舍（falsy 误判、原型污染、负索引、模块加载顺序、stage 机制），准确且有深度；可再补充如 Iterator helpers、Array grouping、Promise.withResolvers 等较新提案。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:27:16"
+      }
+    },
+    {
+      "id": "q-f8108fd35b",
+      "role": "后端开发工程师",
+      "category": "Go",
+      "difficulty": "",
+      "question": "Go 语言 map 如何顺序读取？",
+      "answer": "结论：Go 的 map 规范上就不保证遍历顺序，每次 range 的起始桶和桶内偏移都是随机的（运行时会随机化起始位置），所以顺序每次都可能不同。标准解法是先收集 key 到切片再排序，例如 keys := make([]string, 0, len(m))，然后 sort.Strings(keys)，最后 for _, k := range keys { v := m[k] }。Go 1.24 之后也可以用 iter.Seq2 配合 slices.Sorted 这类更现代的写法，本质仍是先收集再排序。取舍上排序是 O(n log n)，适合 key 不多、对顺序敏感的场景；若只是要稳定顺序，可改用有序结构，比如切片存 KV 或有序 map 库。并发读写仍需 sync.RWMutex 或 sync.Map 保护，否则可能 panic。",
+      "key_points": [
+        "map 遍历顺序随机是规范行为",
+        "标准解法：收集 key 后排序再读",
+        "Go 1.24 可用 iter.Seq2 加 slices.Sorted",
+        "排序 O(n log n)，可换有序结构",
+        "并发需 RWMutex 或 sync.Map 保护"
+      ],
+      "pitfalls": [
+        "误以为 range 顺序稳定或按插入顺序",
+        "并发读写未加锁导致 panic",
+        "大 map 全量排序带来性能开销"
+      ],
+      "follow_ups": [
+        "map 遍历顺序随机化在运行时是怎么实现的？",
+        "如果只要求稳定但不关心具体顺序，还有哪些方案？"
+      ],
+      "source": "question_bank:backend_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论先行：Go 的 map 本身不保证遍历顺序，每次 range 的顺序都可能不同，这是语言规范明确的行为。如果业务需要稳定顺序，常见做法是先把 key 取出来放进切片，再对切片排序，最后按排序后的 key 去读 map。比如用 keys := make([]string, 0, len(m)) 收集，sort.Strings(keys) 排序，再 for _, k := range keys { v := m[k] }。取舍上，排序是 O(n log n)，适合 key 数量不大、对顺序敏感的场景；如果只是要稳定但不关心具体顺序，也可以用有序结构替代，比如用切片存 KV 或者引入有序 map 库。另外注意并发场景下，读写 map 需要 sync.RWMutex 或 sync.Map 保护，否则会 panic。",
+            "scores": [
+              {
+                "score": 8,
+                "reason": "准确指出 Go map 不保证遍历顺序是语言规范行为，给出收集 key + 排序的标准解法并附代码示例，还提到 O(n log n) 取舍、有序结构替代方案及并发保护。可再补充的一点：未提及 Go 1.24 引入的 iter.Seq2/slices.Sorted 等更现代的写法，以及 map 遍历顺序随机化的实现机制（每次 range 起始位置随机）。"
+              },
+              {
+                "score": 9,
+                "reason": "准确指出 Go map 遍历顺序不保证的规范行为，给出收集 key + 排序的标准解法并附代码示例，覆盖了复杂度取舍、有序结构替代方案及并发保护的补充要点，基本无遗漏。"
+              }
+            ],
+            "passed": false
+          },
+          {
+            "round": 2,
+            "answer": "结论：Go 的 map 规范上就不保证遍历顺序，每次 range 的起始桶和桶内偏移都是随机的（运行时会随机化起始位置），所以顺序每次都可能不同。标准解法是先收集 key 到切片再排序，例如 keys := make([]string, 0, len(m))，然后 sort.Strings(keys)，最后 for _, k := range keys { v := m[k] }。Go 1.24 之后也可以用 iter.Seq2 配合 slices.Sorted 这类更现代的写法，本质仍是先收集再排序。取舍上排序是 O(n log n)，适合 key 不多、对顺序敏感的场景；若只是要稳定顺序，可改用有序结构，比如切片存 KV 或有序 map 库。并发读写仍需 sync.RWMutex 或 sync.Map 保护，否则可能 panic。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "准确覆盖了核心要点：map 遍历顺序随机化的机制、标准的收集 key 后排序解法、复杂度取舍、有序替代结构以及并发注意事项。可再补充的一点是 Go 1.24 的 range-over-func 与 slices.Sorted 的具体用法示例。"
+              },
+              {
+                "score": 9,
+                "reason": "准确指出 Go map 遍历顺序随机化的机制（起始桶与桶内偏移随机），给出收集 key 后排序的标准解法及代码示例，补充了 Go 1.24 iter.Seq2 + slices.Sorted 的现代写法、O(n log n) 取舍、有序结构替代方案和并发保护注意事项，覆盖全面且无错误。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:27:25"
+      }
+    },
+    {
+      "id": "q-44b9942dcb",
+      "role": "后端开发工程师",
+      "category": "Go",
+      "difficulty": "",
+      "question": "Go 语言 map 是并发安全的吗？",
+      "answer": "结论：Go 原生 map 不是并发安全的。多个 goroutine 同时读写同一个 map，运行时会直接触发 fatal error（concurrent map writes 或 concurrent map read and map write），而且这种错误不能用 recover 捕获，会直接让进程崩溃。所以并发场景下必须自己加锁或换结构。常见做法有三种：一是用 sync.RWMutex 包一层，读多写少时用 RLock 提升并发度；二是用 sync.Map，适合读多写少、key 集合相对稳定的场景，比如缓存，但它没有 O(1) 的 len 语义，批量操作也不如加锁直观；三是分段锁或按 key 分片，降低锁竞争。另外注意，单个 goroutine 内的 map 读写是安全的，只有跨 goroutine 共享时才需要保护；还有 copy map 的问题，Go 的 map 是引用类型，直接赋值只是共享底层数据，并发下同样会出问题。",
+      "key_points": [
+        "原生 map 并发读写会触发 fatal error，不可 recover",
+        "常见方案：RWMutex、sync.Map、分片锁",
+        "sync.Map 适合读多写少、key 稳定的场景",
+        "map 是引用类型，赋值不产生独立副本"
+      ],
+      "pitfalls": [
+        "以为用 recover 能兜住 concurrent map writes",
+        "所有场景无脑用 sync.Map，写多或需遍历长度时反而更差",
+        "只在一个 goroutine 里操作却误以为需要加锁，或反之多 goroutine 共享却裸奔"
+      ],
+      "follow_ups": [
+        "sync.Map 和 RWMutex 包装的 map 在性能和适用场景上如何取舍？",
+        "如果要并发统计各 key 的计数，除了加锁还有哪些方案（如 atomic、分片）？"
+      ],
+      "source": "question_bank:backend_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：Go 原生 map 不是并发安全的。多个 goroutine 同时读写同一个 map，运行时会直接触发 fatal error（concurrent map writes 或 concurrent map read and map write），而且这种错误不能用 recover 捕获，会直接让进程崩溃。所以并发场景下必须自己加锁或换结构。常见做法有三种：一是用 sync.RWMutex 包一层，读多写少时用 RLock 提升并发度；二是用 sync.Map，适合读多写少、key 集合相对稳定的场景，比如缓存，但它没有 O(1) 的 len 语义，批量操作也不如加锁直观；三是分段锁或按 key 分片，降低锁竞争。另外注意，单个 goroutine 内的 map 读写是安全的，只有跨 goroutine 共享时才需要保护；还有 copy map 的问题，Go 的 map 是引用类型，直接赋值只是共享底层数据，并发下同样会出问题。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "结论准确，覆盖了 fatal error 不可 recover、三种常见并发方案及各自适用场景、map 引用类型共享底层数据等关键点，还补充了单 goroutine 内安全的边界说明。可再补充的一点是 sync.Map 缺少 O(1) len 的具体原因（需遍历）以及分片锁的典型实现思路。"
+              },
+              {
+                "score": 9,
+                "reason": "准确指出非并发安全、fatal error 不可 recover、三种常见方案及 sync.Map 适用场景与局限，还补充了 map 引用语义的坑，覆盖全面。可再补充的一点是 sync.Map 的 Load/Store/Range 等 API 与普通 map 不同、以及分片锁的具体实现示例。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:27:08"
+      }
+    },
+    {
+      "id": "q-237777e4f4",
+      "role": "数据分析师",
+      "category": "Collaboration & Cross-Team Work",
+      "difficulty": "",
+      "question": "You've been tasked with building a real-time threat detection system for our enterprise network using Apache Kafka and Python. The project is time-sensitive due to an imminent cybersecurity audit, and we're working closely with the Security Operations Center (SOC) team. One day into the project, you discover that the data format being ingested doesn't match the expected schema. What steps would you take to resolve this issue while maintaining transparency with the SOC team and minimizing potential risks for the company?",
+      "answer": "结论：先止损保数据，再对齐 schema 并做兼容演进，全程与 SOC 同步、留痕备审。第一步，立即评估影响面——确认是字段缺失、类型不一致还是整体格式变更，保留原始消息不丢弃，暂停下游消费或切到死信队列，防止脏数据污染检测规则。第二步，拉数据源方和 SOC 用实际样本对齐预期 schema，产出双方确认的字段映射文档。第三步，做 schema evolution：若用 Avro，通过 Schema Registry 配置兼容性策略（如 BACKWARD/FORWARD），消费端做双格式兼容与默认值兜底，入口加 JSON Schema/Avro 校验守门。第四步，对已污染的历史数据，用 Kafka 保留的原始消息做回放重算，修正告警结果。第五步，透明沟通与合规：当天给 SOC 状态更新（问题、影响、临时方案、时间线），重大风险即时上报；审计前保留变更记录、schema 版本、决策日志。取舍上，宁可降级告警精度也不漏报高危事件。",
+      "key_points": [
+        "先止损：保留原始消息，暂停消费或入死信队列",
+        "与 SOC 对齐 schema，产出字段映射文档",
+        "用 Schema Registry 兼容策略做 schema evolution",
+        "回放 Kafka 原始数据重算已污染历史告警",
+        "状态更新与变更日志留痕，满足审计合规"
+      ],
+      "pitfalls": [
+        "直接丢弃或覆盖不合规消息，导致无法回放追溯",
+        "只改消费端不与上游约定兼容策略，下次变更再崩",
+        "临时方案不上报，审计时拿不出决策与变更记录"
+      ],
+      "follow_ups": [
+        "如果上游坚持不改格式，你如何设计兼容层并说服 SOC 接受精度取舍？",
+        "Schema Registry 的 BACKWARD 和 FORWARD 兼容在本场景如何选择？"
+      ],
+      "source": "question_bank:ai_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：先止损保数据，再对齐 schema，全程与 SOC 同步。具体分四步：第一，立即评估影响面——确认是字段缺失、类型不一致还是整体格式变更，检查 Kafka topic 的消息是否可回溯（保留原始数据，避免直接丢弃），必要时暂停下游消费或切换到死信队列，防止脏数据污染检测规则。第二，快速拉上数据源方和 SOC 开会，用实际样本对齐预期 schema，明确是上游变更还是我们理解有误，产出一份双方确认的字段映射文档。第三，实现兼容层：优先用宽松解析加默认值兜底，必要时写转换逻辑做双格式兼容，同时补 schema 校验（如用 JSON Schema 或 Avro）在消费端做守门。第四，透明沟通：当天给 SOC 发简短状态更新，说明问题、影响范围、临时方案和修复时间线，重大风险及时上报，审计前把变更记录留痕。取舍上，宁可先降级告警精度也不能漏报高危事件。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "回答结构清晰，覆盖了止损保数据、跨团队对齐、兼容层与校验、透明沟通四个关键点，并给出了合理的取舍（降级精度不漏报高危）。可再补充的一点：未明确提及如何验证修复后的数据质量（如回放历史数据验证检测规则）以及与审计时间线的具体对齐方式。"
+              },
+              {
+                "score": 8,
+                "reason": "覆盖了止损、对齐、兼容层、透明沟通四个关键点，且有具体机制（死信队列、JSON Schema/Avro 校验、双格式兼容）和取舍（宁可降级精度不漏报高危）。扣分点：未提及 Kafka 特有的 schema evolution 手段（如 Avro schema registry 的兼容性策略 BACKWARD/FORWARD）、未讨论如何用回放/重算处理已污染的历史数据，以及与审计合规留痕的细节可更具体。"
+              }
+            ],
+            "passed": false
+          },
+          {
+            "round": 2,
+            "answer": "结论：先止损保数据，再对齐 schema 并做兼容演进，全程与 SOC 同步、留痕备审。第一步，立即评估影响面——确认是字段缺失、类型不一致还是整体格式变更，保留原始消息不丢弃，暂停下游消费或切到死信队列，防止脏数据污染检测规则。第二步，拉数据源方和 SOC 用实际样本对齐预期 schema，产出双方确认的字段映射文档。第三步，做 schema evolution：若用 Avro，通过 Schema Registry 配置兼容性策略（如 BACKWARD/FORWARD），消费端做双格式兼容与默认值兜底，入口加 JSON Schema/Avro 校验守门。第四步，对已污染的历史数据，用 Kafka 保留的原始消息做回放重算，修正告警结果。第五步，透明沟通与合规：当天给 SOC 状态更新（问题、影响、临时方案、时间线），重大风险即时上报；审计前保留变更记录、schema 版本、决策日志。取舍上，宁可降级告警精度也不漏报高危事件。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "覆盖止损、schema 对齐、兼容演进、数据回放、透明沟通与审计留痕等关键要点，取舍合理；可再补充与数据源方的具体 SLA/责任人约定。"
+              },
+              {
+                "score": 9,
+                "reason": "回答覆盖了止损、schema 对齐、兼容演进、数据回放、透明沟通与审计留痕等关键要点，且有具体机制（Schema Registry 兼容策略、死信队列、回放重算）和取舍说明。可再补充与数据源方的具体沟通渠道/责任人和更明确的时间线，但整体已相当完整。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:27:36"
+      }
+    },
+    {
+      "id": "q-758352a984",
+      "role": "数据分析师",
+      "category": "Prioritization Under Pressure",
+      "difficulty": "",
+      "question": "You're the Data Analyst for our logistics team, and we have a critical deadline coming up for a new shipping route analysis. A team member accidentally overwrote crucial data during routine cleanup yesterday, and we only just discovered it this morning. The data was essential for our upcoming meeting with the board of directors in 8 hours to discuss expanding into a new market. The lost data was part of a model using Apache Spark and PySpark, and there's no backup available. How do you approach this situation, prioritize your tasks, communicate the issue to stakeholders, and ensure we meet our deadline while maintaining data integrity?",
+      "answer": "结论：先止损、再评估、后重建，8小时内交付“可信但标注不确定性”的结果，而不是追求完美复原。第一步，立即确认覆盖范围——找到被覆盖的文件/表、时间点和操作人，冻结相关目录防止二次写入，检查Spark作业日志、HDFS快照或对象存储的版本功能（如S3版本控制、Delta Lake的time travel），很多“无备份”场景其实能靠这些找回。第二步，1小时内评估可恢复性：能恢复就恢复并校验行数、关键字段分布；不能恢复就走重建路径——从上游源系统重跑ETL、用历史分区数据聚合，或用最近可用快照外推。第三步，向主管和利益相关方同步：明确说明发生了什么、影响哪些指标、我们有A/B两套方案及各自置信度，让老板带着预期上会，而不是会上被问倒。第四步，交付时对重建数据标注方法论和不确定性区间，board层面讨论市场扩张趋势时，方向性结论通常比绝对数值更关键。最后复盘：建立写前备份、只读原始层、变更审计和定期恢复演练。",
+      "key_points": [
+        "先冻结现场、确认覆盖范围与时间点",
+        "优先尝试快照/版本/time travel找回",
+        "无法恢复则从上游重跑或历史数据重建",
+        "提前向干系人同步影响与备选方案",
+        "交付标注不确定性并事后补防再发机制"
+      ],
+      "pitfalls": [
+        "把时间全花在完美复原上，忽略8小时硬deadline",
+        "隐瞒问题直到上会，导致被动",
+        "重建数据不标注口径，被误当原始数据使用"
+      ],
+      "follow_ups": [
+        "如果上游源系统也无法在8小时内重跑完，你会怎么取舍？",
+        "如何向非技术背景的董事会解释数据不确定性？"
+      ],
+      "source": "question_bank:ai_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：先止损、再评估、后重建，8小时内交付“可信但标注不确定性”的结果，而不是追求完美复原。第一步，立即确认覆盖范围——找到被覆盖的文件/表、时间点和操作人，冻结相关目录防止二次写入，检查Spark作业日志、HDFS快照或对象存储的版本功能（如S3版本控制、Delta Lake的time travel），很多“无备份”场景其实能靠这些找回。第二步，1小时内评估可恢复性：能恢复就恢复并校验行数、关键字段分布；不能恢复就走重建路径——从上游源系统重跑ETL、用历史分区数据聚合，或用最近可用快照外推。第三步，向主管和利益相关方同步：明确说明发生了什么、影响哪些指标、我们有A/B两套方案及各自置信度，让老板带着预期上会，而不是会上被问倒。第四步，交付时对重建数据标注方法论和不确定性区间，board层面讨论市场扩张趋势时，方向性结论通常比绝对数值更关键。最后复盘：建立写前备份、只读原始层、变更审计和定期恢复演练。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "覆盖止损、可恢复性评估（Delta time travel、S3版本控制等具体机制）、重建备选路径、分层沟通与不确定性标注、复盘预防，结构清晰且贴合8小时deadline的取舍；可再补充与团队成员确认误操作细节及并行分工的具体安排。"
+              },
+              {
+                "score": 9,
+                "reason": "覆盖止损、可恢复性评估（Delta time travel/S3版本控制等具体机制）、重建路径、分层沟通与不确定性标注、复盘，结构清晰且有取舍；可再补充与团队成员的无责沟通及明确的时间线分工。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:27:35"
+      }
+    },
+    {
+      "id": "q-d5eb28e036",
+      "role": "数据科学家",
+      "category": "Communication & Soft Skills",
+      "difficulty": "",
+      "question": "You've been working on a critical fraud detection model for our company's global payment system. The model, built with TensorFlow and Scikit-learn, has been showing promising results during testing. However, a few days before the rollout, a colleague from our Risk Management team points out that the model might be missing some key indicators of high-risk transactions as per the latest industry regulations (e.g., EU GDPR). The deadline for implementation is next week. There's tension between your team and Risk Management due to differing opinions on how these new indicators will impact the model's performance, accuracy, and latency. How would you approach this situation to ensure compliance while maintaining the effectiveness of our fraud detection system?",
+      "answer": "结论：先合规后上线，用最小改动把监管指标纳入模型，并用数据说话化解分歧。我的做法分四步：第一，立刻拉上 Risk Management 和法务开个短会，把「最新行业监管要求」具体化——GDPR 本身偏数据隐私，欺诈高风险指标更可能来自 PSD2、AMLD 或内部风控政策，先确认到底缺哪些字段、是硬性要求还是建议项。第二，快速做影响评估：用现有测试集回放，看新增指标（如交易地理跳变、设备指纹异常、商户 MCC 风险分）加入后对 precision/recall、尤其对高风险漏报率的影响，同时测推理延迟增量——如果是特征工程层面的规则或轻量模型，延迟通常可控；若要重训深度模型，则评估是否需要推迟上线。第三，给出折中方案：短期先用规则引擎或后处理层把监管指标作为硬过滤/加分项叠加在现有模型输出上，保证合规且不动主模型；中期再把指标作为特征重训。第四，把取舍写成一页纸决策文档，明确「合规是上线门槛，性能指标在可接受区间内取舍」，请双方负责人签字确认，避免口头扯皮。这样既守住 deadline，又把分歧变成可量化的讨论。",
+      "key_points": [
+        "先与 Risk/法务对齐监管要求的具体条款与字段",
+        "用测试集量化新增指标对性能与延迟的影响",
+        "短期规则后处理保合规，中期特征重训保效果",
+        "一页纸决策文档让双方签字确认取舍"
+      ],
+      "pitfalls": [
+        "把 GDPR 直接等同于欺诈指标要求，忽略 PSD2/AMLD 等更相关法规",
+        "为赶 deadline 悄悄上线未对齐的模型，事后返工风险更大",
+        "只谈准确率不谈漏报高风险交易的业务与合规成本"
+      ],
+      "follow_ups": [
+        "如果 Risk 坚持的指标会让 recall 明显下降，你怎么权衡？",
+        "上线后如何持续监控新增指标的漂移与合规审计？"
+      ],
+      "source": "question_bank:ai_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：先合规后上线，用最小改动把监管指标纳入模型，并用数据说话化解分歧。我的做法分四步：第一，立刻拉上 Risk Management 和法务开个短会，把「最新行业监管要求」具体化——GDPR 本身偏数据隐私，欺诈高风险指标更可能来自 PSD2、AMLD 或内部风控政策，先确认到底缺哪些字段、是硬性要求还是建议项。第二，快速做影响评估：用现有测试集回放，看新增指标（如交易地理跳变、设备指纹异常、商户 MCC 风险分）加入后对 precision/recall、尤其对高风险漏报率的影响，同时测推理延迟增量——如果是特征工程层面的规则或轻量模型，延迟通常可控；若要重训深度模型，则评估是否需要推迟上线。第三，给出折中方案：短期先用规则引擎或后处理层把监管指标作为硬过滤/加分项叠加在现有模型输出上，保证合规且不动主模型；中期再把指标作为特征重训。第四，把取舍写成一页纸决策文档，明确「合规是上线门槛，性能指标在可接受区间内取舍」，请双方负责人签字确认，避免口头扯皮。这样既守住 deadline，又把分歧变成可量化的讨论。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "回答结构清晰、覆盖关键点：先澄清监管要求（并指出GDPR偏隐私、可能涉及PSD2/AMLD，体现专业判断）、量化影响评估（precision/recall、漏报率、延迟）、给出短期规则层/后处理与中期重训的折中方案、以一页纸决策文档固化取舍并签字确认，兼顾合规门槛与deadline。可再补充的一点：未明确提及与Risk Management约定回滚/监控方案及上线后的持续合规审计机制。"
+              },
+              {
+                "score": 9,
+                "reason": "回答结构清晰、四步方案务实且可落地：先澄清监管要求（并准确指出 GDPR 偏隐私、欺诈指标更可能来自 PSD2/AMLD），再做量化影响评估，给出短期规则/后处理层与中期重训的折中方案，最后用一页纸决策文档固化取舍。覆盖了合规、性能、延迟、deadline 与跨团队沟通等关键点，取舍权衡明确。可再补充一点：对新增指标的公平性/偏差（如地域特征带来的歧视风险）及上线后的监控与回滚预案的讨论。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:27:51"
+      }
+    },
+    {
+      "id": "q-e8fc1e062c",
+      "role": "数据科学家",
+      "category": "Salary & Expectations",
+      "difficulty": "",
+      "question": "If our team is working on optimizing an event-driven fraud scoring model for a real-time bidding platform, and we're facing delays in data processing due to inconsistencies in data sources, how would you prioritize and approach resolving these issues while ensuring minimal impact on the revenue stream?",
+      "answer": "结论：按「延迟预算+收入影响」双维度排序，优先修复会突破端到端SLA（如p99延迟、特征新鲜度超阈值）且直接拖垮竞价出价的数据源不一致，同时用降级策略保住收入。具体分四步：第一，量化定级——建立端到端延迟监控（事件到达→特征就绪→打分→出价的p50/p99），把不一致按对延迟预算和收入的破坏程度分级，ID对不上导致特征回填失败的优先于次要特征延迟；第二，快速止血——对超时数据源做特征新鲜度降级，用上一版有效特征、默认值或规则引擎兜底，必要时切在线特征存储的弱一致读，保证竞价链路不超时；第三，根因修复——这需要和数据工程/平台团队分工：他们负责统一schema与时间戳语义、处理事件乱序（watermark）、补对账与CDC幂等消费，我负责模型侧特征契约与校验规则；第四，持续监控——上线特征新鲜度、分数漂移、降级率的告警，离线回放对比修复前后误杀率与eCPM，确认无负向再全量。取舍上，短期宁可保守降级也不让延迟扩散到竞价超时。",
+      "key_points": [
+        "按延迟预算与收入影响双维度排优先级",
+        "监控端到端p99延迟与特征新鲜度",
+        "超时数据源用特征新鲜度降级兜底",
+        "与数据工程分工修复schema/乱序/对账",
+        "上线降级率与分数漂移告警并回放验证"
+      ],
+      "pitfalls": [
+        "只看数据质量不看延迟预算，忽略p99与特征新鲜度",
+        "把根因修复全揽到自己，未与数据工程/平台分工",
+        "降级后缺少告警与回放验证，问题复发无感知"
+      ],
+      "follow_ups": [
+        "如何定义特征新鲜度阈值并做降级策略的自动切换？",
+        "事件乱序场景下watermark与在线特征存储一致性如何权衡？"
+      ],
+      "source": "question_bank:ai_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": false,
+      "review_status": "failed",
+      "review": {
+        "passed": false,
+        "status": "failed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          8
+        ],
+        "final_reasons": [
+          "回答结构清晰，覆盖了优先级排序（延迟预算+收入影响双维度）、止血降级策略、根因修复分工、监控与回放验证等关键点，并给出了具体机制（p99延迟、特征新鲜度降级、watermark乱序处理、CDC幂等、eCPM对比）。扣分点：未具体讨论如何量化「收入影响」（如竞价胜率、出价损失的估算方法），也未涉及数据源不一致的常见根因分类（如schema漂移、时区/时钟偏差、重复与丢失事件的优先级判断依据），降级策略对模型精度/误杀率的权衡只在最后回放中提及，缺少事前的风险控制说明。"
+        ],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：先按「影响面×修复成本」排序，优先处理会直接导致特征缺失或延迟的高优先级数据源不一致问题，同时用降级策略保住收入。具体做法分四步：第一，先量化——把不一致按对模型分数和收入的影响分级，比如用户ID对不上导致特征回填失败的，比某个次要特征延迟更紧急；第二，快速止血——对问题数据源加兜底，比如用上一版有效特征、默认值或规则引擎临时替代模型打分，保证竞价链路不中断；第三，根因修复——统一schema和时间戳语义、补数据校验与对账、必要时引入CDC或消息队列做幂等消费，从源头消除不一致；第四，回归验证——用离线回放对比修复前后分数分布和误杀率，确认对收入指标（如成交率、eCPM）无负向影响再全量。取舍上，短期宁可用保守的降级规则也不要让延迟扩散到竞价超时，长期再逐步收敛到统一数据契约。",
+            "scores": [
+              {
+                "score": 8,
+                "reason": "回答结构清晰，覆盖了优先级排序（影响面×修复成本）、量化影响、降级兜底、根因修复（schema/时间戳统一、对账、CDC/幂等）、回归验证与收入指标保护，取舍也讲到了。扣分点：未涉及实时性SLA/延迟预算的具体度量（如p99延迟、特征新鲜度），也未提及与数据工程/平台团队的协作分工及监控告警的持续机制，略显简略。"
+              },
+              {
+                "score": 8,
+                "reason": "覆盖了优先级排序、降级保收入、根因修复和回归验证等关键要点，取舍清晰；但对「事件驱动/实时竞价」场景下的具体延迟机制（如事件乱序、watermark、端到端SLA监控）和数据科学家特有的模型侧缓解手段（如特征新鲜度降级、在线特征存储一致性）着墨较少，可更具体。"
+              }
+            ],
+            "passed": false
+          },
+          {
+            "round": 2,
+            "answer": "结论：按「延迟预算+收入影响」双维度排序，优先修复会突破端到端SLA（如p99延迟、特征新鲜度超阈值）且直接拖垮竞价出价的数据源不一致，同时用降级策略保住收入。具体分四步：第一，量化定级——建立端到端延迟监控（事件到达→特征就绪→打分→出价的p50/p99），把不一致按对延迟预算和收入的破坏程度分级，ID对不上导致特征回填失败的优先于次要特征延迟；第二，快速止血——对超时数据源做特征新鲜度降级，用上一版有效特征、默认值或规则引擎兜底，必要时切在线特征存储的弱一致读，保证竞价链路不超时；第三，根因修复——这需要和数据工程/平台团队分工：他们负责统一schema与时间戳语义、处理事件乱序（watermark）、补对账与CDC幂等消费，我负责模型侧特征契约与校验规则；第四，持续监控——上线特征新鲜度、分数漂移、降级率的告警，离线回放对比修复前后误杀率与eCPM，确认无负向再全量。取舍上，短期宁可保守降级也不让延迟扩散到竞价超时。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "回答结构清晰，覆盖了优先级排序（延迟预算+收入影响双维度）、量化监控、降级兜底、跨团队根因分工、上线验证与取舍，机制具体且贴合实时竞价场景；可再补充的一点是未明确说明如何在降级期间量化误杀率与eCPM的具体阈值或A/B验证方式。"
+              },
+              {
+                "score": 8,
+                "reason": "回答结构清晰，覆盖了优先级排序（延迟预算+收入影响双维度）、止血降级策略、根因修复分工、监控与回放验证等关键点，并给出了具体机制（p99延迟、特征新鲜度降级、watermark乱序处理、CDC幂等、eCPM对比）。扣分点：未具体讨论如何量化「收入影响」（如竞价胜率、出价损失的估算方法），也未涉及数据源不一致的常见根因分类（如schema漂移、时区/时钟偏差、重复与丢失事件的优先级判断依据），降级策略对模型精度/误杀率的权衡只在最后回放中提及，缺少事前的风险控制说明。"
+              }
+            ],
+            "passed": false
+          }
+        ],
+        "error": "达到最大轮数仍未通过：回答结构清晰，覆盖了优先级排序（延迟预算+收入影响双维度）、止血降级策略、根因修复分工、监控与回放验证等关键点，并给出了具体机制（p99延迟、特征新鲜度降级、watermark乱序处理、CDC幂等、eCPM对比）。扣分点：未具体讨论如何量化「收入影响」（如竞价胜率、出价损失的估算方法），也未涉及数据源不一致的常见根因分类（如schema漂移、时区/时钟偏差、重复与丢失事件的优先级判断依据），降级策略对模型精度/误杀率的权衡只在最后回放中提及，缺少事前的风险控制说明。",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:28:23"
+      }
+    },
+    {
+      "id": "q-e5b89ebab7",
+      "role": "智能体开发",
+      "category": "面试八股文",
+      "difficulty": "",
+      "question": "什么是 AI Agent",
+      "answer": "AI Agent 是一种能自主感知环境、推理决策并调用工具去完成目标的智能系统。和普通 LLM 对话的区别在于：它不只是生成文本，而是有一个\"感知—规划—行动—反思\"的循环，能自主多步执行直到达成目标。核心构成一般包括：大模型作为大脑负责理解和推理；记忆分短期上下文和长期存储（如向量库、结构化数据库）保存历史与知识；工具调用让它查数据库、调 API、执行代码；规划能力负责任务拆解。机制上常见 ReAct（推理+行动交替）、CoT 思维链做规划，以及反思器对结果做自我纠错。典型应用如客服 Agent、代码 Agent、数据分析 Agent。取舍方面：Agent 灵活性强但链路长、成本高、错误会被放大，所以关键场景要加护栏、限权限、做人工兜底，规划失败时要能降级或重试。",
+      "key_points": [
+        "自主感知-规划-行动-反思循环，区别于单轮LLM对话",
+        "核心构成：LLM大脑+记忆+工具调用+规划",
+        "常见机制：ReAct、CoT、反思器自我纠错",
+        "典型应用：客服、代码、数据分析等Agent",
+        "取舍：链路长成本高，需护栏与人工兜底"
+      ],
+      "pitfalls": [
+        "把Agent等同于普通聊天机器人，忽略自主多步执行",
+        "只谈概念不落实现机制，如ReAct、记忆存储方式",
+        "忽视错误放大风险和权限护栏设计"
+      ],
+      "follow_ups": [
+        "ReAct和Plan-and-Execute两种范式各有什么优劣，如何选择？",
+        "Agent规划失败或陷入死循环时，工程上怎么处理？"
+      ],
+      "source": "question_bank:zh_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "AI Agent 是一种能自主感知环境、推理决策并调用工具去完成目标的智能系统。和普通 LLM 对话的区别在于：它不只是生成文本，而是有一个\"感知—规划—行动—反思\"的循环。核心构成一般包括：大模型作为大脑负责理解和推理；记忆（短期上下文 + 长期存储）保存历史和知识；工具调用让它能查数据库、调 API、执行代码；规划能力负责任务拆解和多步执行。工作流程上，Agent 接到目标后会制定计划、执行动作、观察结果、根据反馈调整，直到达成目标或达到终止条件。取舍方面，Agent 灵活性强但链路长、成本高、出错会被放大，所以关键场景需要加护栏、限权限、做人工兜底。",
+            "scores": [
+              {
+                "score": 8,
+                "reason": "回答准确覆盖了定义、与普通LLM对话的区别、核心构成（大脑/记忆/工具/规划）、工作循环以及工程取舍与护栏，方向正确且较完整。可再补充的一点：缺少具体例子或更明确的Agent类型/框架（如ReAct、规划失败的处理）来进一步体现深度。"
+              },
+              {
+                "score": 8,
+                "reason": "回答准确覆盖了定义、与普通LLM对话的区别、核心构成（大脑/记忆/工具/规划）、感知-规划-行动-反思循环以及工程取舍（成本、错误放大、护栏、人工兜底）。扣分点：未提及具体规划/反思机制（如ReAct、CoT、反思器）或具体例子，工具调用与记忆的实现细节较泛，缺少对Agent自主性程度或典型应用场景的展开。"
+              }
+            ],
+            "passed": false
+          },
+          {
+            "round": 2,
+            "answer": "AI Agent 是一种能自主感知环境、推理决策并调用工具去完成目标的智能系统。和普通 LLM 对话的区别在于：它不只是生成文本，而是有一个\"感知—规划—行动—反思\"的循环，能自主多步执行直到达成目标。核心构成一般包括：大模型作为大脑负责理解和推理；记忆分短期上下文和长期存储（如向量库、结构化数据库）保存历史与知识；工具调用让它查数据库、调 API、执行代码；规划能力负责任务拆解。机制上常见 ReAct（推理+行动交替）、CoT 思维链做规划，以及反思器对结果做自我纠错。典型应用如客服 Agent、代码 Agent、数据分析 Agent。取舍方面：Agent 灵活性强但链路长、成本高、错误会被放大，所以关键场景要加护栏、限权限、做人工兜底，规划失败时要能降级或重试。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "定义准确，覆盖感知-规划-行动-反思循环、与普通LLM对话的区别、核心构成（大脑/记忆/工具/规划）、ReAct/CoT/反思机制、典型应用及成本与错误放大的取舍与护栏措施，要点齐全且有机制与权衡。可再补充多Agent协作或评测方式会更完整。"
+              },
+              {
+                "score": 9,
+                "reason": "定义准确，覆盖感知-规划-行动-反思循环、与普通LLM对话的区别、核心构成（LLM/记忆/工具/规划）、ReAct/CoT/反思机制、典型应用及工程取舍（成本、错误放大、护栏与降级），结构完整且有深度。可再补充的一点：可提及多Agent协作或评测/可观测性等维度。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:28:24"
+      }
+    },
+    {
+      "id": "q-5f15b9053c",
+      "role": "智能体开发",
+      "category": "面试八股文",
+      "difficulty": "",
+      "question": "Agent vs LLM Chain vs ChatBot",
+      "answer": "结论：三者本质是「自主性」和「结构」的差异——ChatBot 是对话外壳，LLM Chain 是固定编排，Agent 是自主决策循环。ChatBot 指面向用户的对话产品形态，底层可能是单次 LLM 调用或多轮记忆，核心是交互体验，不强调任务规划。LLM Chain（如 LangChain 的链式结构）把 prompt、模型、工具按预定义 DAG/顺序串起来，流程固定、可预测、易调试，适合流程明确的场景，但遇到分支或异常就僵硬——比如工具调用失败只能按预设的重试分支走，无法自主换路径。Agent 则是 ReAct/Plan-and-Execute 循环：先规划拆解子目标，执行中观察工具返回，失败或结果不符预期时反思并修正下一步，直到完成，灵活但成本高、延迟大、行为不完全可控。取舍上：确定性流程用 Chain，开放任务用 Agent，纯问答用 ChatBot；实际项目常混合，用 Chain 兜底关键路径、Agent 处理长尾。",
+      "key_points": [
+        "ChatBot 是对话外壳，重交互体验不重规划",
+        "Chain 是预定义 DAG 编排，确定性强但僵硬",
+        "Agent 是规划-执行-反思循环，灵活但成本高",
+        "取舍：确定性用 Chain，开放任务用 Agent",
+        "实际项目常混合，Chain 兜底关键路径"
+      ],
+      "pitfalls": [
+        "把 ChatBot 等同于 Agent，忽略自主决策循环",
+        "认为 Agent 完全替代 Chain，忽视可控性取舍",
+        "只背概念不举工具调用失败重试等具体例子"
+      ],
+      "follow_ups": [
+        "Agent 的规划-执行-反思具体如何体现在代码结构上？",
+        "什么场景下你会主动放弃 Agent 而选 Chain？"
+      ],
+      "source": "question_bank:zh_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：三者本质是「自主性」和「结构」的差异——ChatBot 是对话外壳，LLM Chain 是固定编排，Agent 是自主决策循环。ChatBot 主要指面向用户的对话产品形态，底层可能就是单次 LLM 调用或简单多轮记忆，核心是交互与体验，不强调任务规划。LLM Chain（如 LangChain 的链式结构）是把 prompt、模型、工具调用按预定义 DAG/顺序串起来，流程固定、可预测、易调试，适合流程明确的场景，但遇到分支或异常就僵硬。Agent 则是 ReAct/Plan-and-Execute 那套循环：模型根据目标自主决定下一步——调工具、反思、修正，直到完成，灵活但成本高、延迟大、行为不完全可控。取舍上：确定性流程用 Chain，开放任务用 Agent，纯问答用 ChatBot；实际项目常混合，用 Chain 兜底关键路径、Agent 处理长尾。",
+            "scores": [
+              {
+                "score": 8,
+                "reason": "三者定义、结构差异、取舍与混合使用都覆盖到位，ReAct/Plan-and-Execute、DAG、成本延迟可控性等要点准确；可再补充具体例子（如工具调用失败重试、Agent 的规划-执行-反思机制细节）会更完整。"
+              },
+              {
+                "score": 9,
+                "reason": "三者区分准确，覆盖了自主性/结构核心差异、各自机制（ReAct循环、DAG编排、对话外壳）、优缺点与取舍场景，并补充了混合架构实践，基本无遗漏。"
+              }
+            ],
+            "passed": false
+          },
+          {
+            "round": 2,
+            "answer": "结论：三者本质是「自主性」和「结构」的差异——ChatBot 是对话外壳，LLM Chain 是固定编排，Agent 是自主决策循环。ChatBot 指面向用户的对话产品形态，底层可能是单次 LLM 调用或多轮记忆，核心是交互体验，不强调任务规划。LLM Chain（如 LangChain 的链式结构）把 prompt、模型、工具按预定义 DAG/顺序串起来，流程固定、可预测、易调试，适合流程明确的场景，但遇到分支或异常就僵硬——比如工具调用失败只能按预设的重试分支走，无法自主换路径。Agent 则是 ReAct/Plan-and-Execute 循环：先规划拆解子目标，执行中观察工具返回，失败或结果不符预期时反思并修正下一步，直到完成，灵活但成本高、延迟大、行为不完全可控。取舍上：确定性流程用 Chain，开放任务用 Agent，纯问答用 ChatBot；实际项目常混合，用 Chain 兜底关键路径、Agent 处理长尾。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "三者定义、结构差异、取舍与混合使用均覆盖准确，机制（ReAct/Plan-and-Execute、DAG 编排）和例子到位，仅可再补充具体评估指标或失败案例。"
+              },
+              {
+                "score": 9,
+                "reason": "三者定义、核心差异、优缺点与适用场景均准确，且给出了清晰的取舍原则和混合使用的实践观点，覆盖关键要点。可再补充具体例子（如典型 Agent 框架与 Chain 的对比案例）会更完整。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:28:16"
+      }
+    },
+    {
+      "id": "q-ac6b7cadb0",
+      "role": "机器学习工程师",
+      "category": "Innovation & Emerging Tech",
+      "difficulty": "",
+      "question": "Given our AdTech context and the need to scale fraud detection, you've been tasked with developing a real-time anomaly detection system using reinforcement learning. Discuss your approach for designing an efficient model using TensorFlow, balancing computational resources, data privacy concerns (considering GDPR), and ensuring minimal false positives.",
+      "answer": "结论：我仍采用「离线训练+在线轻量推理」两阶段架构，但会补齐三点：RL必要性论证、探索安全机制、标签噪声与不平衡处理。先说为什么用RL：欺诈检测的奖励是延迟且序列相关的（拦截后未来损失才显现），监督模型只能学静态阈值，RL能学「何时拦截、何时放行、何时转人工」的序贯策略；但我会先建监督/半监督基线（如Isolation Forest、GBDT+阈值）作对照，若RL离线回放指标无显著增益就不上线。探索安全上，采用off-policy离线RL（如CQL类保守Q学习）+批量策略评估，线上仅做小流量epsilon-greedy灰度并设硬规则兜底（如命中黑名单直接拦截），避免探索期误放行。标签侧用延迟反馈的reward shaping（误报惩罚加权）+类不平衡的focal loss或过采样，对噪声标签用置信度加权。TensorFlow落地：训练用TF GPU批量，推理用TFLite/TF Serving毫秒级服务，必要时蒸馏。GDPR侧只用去标识化会话级特征，支持删除权。误报控制靠阈值分桶校准+人工复核回流。",
+      "key_points": [
+        "先建监督基线对照，RL无增益则不上线",
+        "off-policy离线RL+保守Q学习约束探索",
+        "延迟反馈reward shaping+类不平衡处理",
+        "去标识化会话特征满足GDPR删除权",
+        "阈值分桶校准+人工复核回流降误报"
+      ],
+      "pitfalls": [
+        "直接上线RL探索期导致误放行风险",
+        "忽略标签延迟与类不平衡导致reward失真",
+        "未与监督基线对比就宣称RL必要"
+      ],
+      "follow_ups": [
+        "如何用CQL或批量策略评估做保守策略改进？",
+        "延迟反馈下如何设计reward shaping避免reward稀疏？"
+      ],
+      "source": "question_bank:ai_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": false,
+      "review_status": "failed",
+      "review": {
+        "passed": false,
+        "status": "failed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          8,
+          8
+        ],
+        "final_reasons": [
+          "覆盖了RL必要性论证、离线RL保守学习、探索安全、标签噪声/不平衡、TF落地、GDPR去标识化与误报控制，方向正确且较具体；但对计算资源权衡（如特征存储、在线推理成本、模型更新频率）着墨较少，GDPR部分仅一句带过，未涉及数据最小化、合法基础或DPIA等要点，故未到9分。",
+          "覆盖了RL必要性论证、离线RL探索安全、标签噪声与不平衡、TF落地路径、GDPR去标识化与删除权、误报控制等主要要点，结构清晰且有具体技术选择（CQL、focal loss、TFLite/TF Serving、阈值分桶校准）。扣分点：GDPR部分较简略，未涉及数据最小化、合法基础（如legitimate interest评估）、DPIA或跨境传输等关键合规机制；计算资源权衡仅一句带过（训练GPU/推理TFLite），缺少显存、延迟、成本的具体取舍；误报控制未给出评估指标（如precision@recall、FPR约束下的阈值选择）与在线监控闭环细节。"
+        ],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：我会用「离线训练 + 在线轻量推理」的两阶段架构，以深度 Q 网络或 Actor-Critic 类算法做策略学习，TensorFlow/TFLite 负责模型实现，再用规则与校准层压低误报。具体来说：特征侧只用聚合、去标识化的会话级统计（设备指纹哈希、行为序列摘要），避免存储可识别个人数据，满足 GDPR 的最小化与可删除要求；训练数据打标签依赖延迟反馈（如事后确认的欺诈），用 reward shaping 把误报惩罚调高，使模型学会保守决策。计算资源上，训练放云端 GPU 批量进行，线上用 TFLite 或 TF Serving 做毫秒级推理，必要时蒸馏成小模型。为控制 false positive，我会维护一个阈值校准层，按流量分桶做 precision-recall 调优，并保留人工复核回路持续回流样本。取舍点在于：RL 探索期可能引入风险，所以线上先小流量灰度，用离线回放评估策略稳定性。",
+            "scores": [
+              {
+                "score": 8,
+                "reason": "覆盖了两阶段架构、RL算法选型、TensorFlow/TFLite落地、GDPR去标识化、延迟反馈reward shaping、误报校准与灰度取舍，方向正确且具体；扣分点：未讨论探索-利用权衡的具体机制（如off-policy/离线RL或安全约束）、缺少对标签噪声与类不平衡的处理，以及RL相比监督/半监督基线的必要性论证略弱。"
+              },
+              {
+                "score": 8,
+                "reason": "覆盖了架构、TensorFlow 实现、GDPR、误报控制和取舍，方向正确且具体；但对 RL 在欺诈检测中的适用性论证偏简（为何需要 RL 而非监督/半监督异常检测未展开），延迟反馈与 reward 设计只点到为止，探索期安全约束（如 off-policy 评估、保守策略改进）可再具体。"
+              }
+            ],
+            "passed": false
+          },
+          {
+            "round": 2,
+            "answer": "结论：我仍采用「离线训练+在线轻量推理」两阶段架构，但会补齐三点：RL必要性论证、探索安全机制、标签噪声与不平衡处理。先说为什么用RL：欺诈检测的奖励是延迟且序列相关的（拦截后未来损失才显现），监督模型只能学静态阈值，RL能学「何时拦截、何时放行、何时转人工」的序贯策略；但我会先建监督/半监督基线（如Isolation Forest、GBDT+阈值）作对照，若RL离线回放指标无显著增益就不上线。探索安全上，采用off-policy离线RL（如CQL类保守Q学习）+批量策略评估，线上仅做小流量epsilon-greedy灰度并设硬规则兜底（如命中黑名单直接拦截），避免探索期误放行。标签侧用延迟反馈的reward shaping（误报惩罚加权）+类不平衡的focal loss或过采样，对噪声标签用置信度加权。TensorFlow落地：训练用TF GPU批量，推理用TFLite/TF Serving毫秒级服务，必要时蒸馏。GDPR侧只用去标识化会话级特征，支持删除权。误报控制靠阈值分桶校准+人工复核回流。",
+            "scores": [
+              {
+                "score": 8,
+                "reason": "覆盖了RL必要性论证、离线RL保守学习、探索安全、标签噪声/不平衡、TF落地、GDPR去标识化与误报控制，方向正确且较具体；但对计算资源权衡（如特征存储、在线推理成本、模型更新频率）着墨较少，GDPR部分仅一句带过，未涉及数据最小化、合法基础或DPIA等要点，故未到9分。"
+              },
+              {
+                "score": 8,
+                "reason": "覆盖了RL必要性论证、离线RL探索安全、标签噪声与不平衡、TF落地路径、GDPR去标识化与删除权、误报控制等主要要点，结构清晰且有具体技术选择（CQL、focal loss、TFLite/TF Serving、阈值分桶校准）。扣分点：GDPR部分较简略，未涉及数据最小化、合法基础（如legitimate interest评估）、DPIA或跨境传输等关键合规机制；计算资源权衡仅一句带过（训练GPU/推理TFLite），缺少显存、延迟、成本的具体取舍；误报控制未给出评估指标（如precision@recall、FPR约束下的阈值选择）与在线监控闭环细节。"
+              }
+            ],
+            "passed": false
+          }
+        ],
+        "error": "达到最大轮数仍未通过：覆盖了RL必要性论证、离线RL保守学习、探索安全、标签噪声/不平衡、TF落地、GDPR去标识化与误报控制，方向正确且较具体；但对计算资源权衡（如特征存储、在线推理成本、模型更新频率）着墨较少，GDPR部分仅一句带过，未涉及数据最小化、合法基础或DPIA等要点，故未到9分。；覆盖了RL必要性论证、离线RL探索安全、标签噪声与不平衡、TF落地路径、GDPR去标识化与删除权、误报控制等主要要点，结构清晰且有具体技术选择（CQL、focal loss、TFLite/TF Serving、阈值分桶校准）。扣分点：GDPR部分较简略，未涉及数据最小化、合法基础（如legitimate interest评估）、DPIA或跨境传输等关键合规机制；计算资源权衡仅一句带过（训练GPU/推理TFLite），缺少显存、延迟、成本的具体取舍；误报控制未给出评估指标（如precision@recall、FPR约束下的阈值选择）与在线监控闭环细节。",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:28:57"
+      }
+    },
+    {
+      "id": "q-23ea52a48a",
+      "role": "机器学习工程师",
+      "category": "Conflict Resolution",
+      "difficulty": "",
+      "question": "You've been tasked with integrating a new anomaly detection system into our existing ML pipeline for network traffic analysis. The deadline is tight, but the team has differing opinions on the most efficient approach to achieve this. One team suggests using TensorFlow while another advocates for PyTorch. Both teams have compelling arguments, but we've had issues with scalability in the past with TensorFlow and PyTorch integration takes longer. The deadline is tomorrow at 1600 hours. How would you handle this situation?",
+      "answer": "结论：先按「最小可用、能上线」定方案，用 PyTorch 快速搭一版基线（团队更熟、集成成本可控），同时把 TensorFlow 版本作为并行备选，明早做一次小规模验证再定。我的处理分四步：第一，先对齐目标——明天 16:00 前要交付的是能跑通、能出结果的检测系统，不是最优模型，把争议从框架之争拉回到交付标准；第二，用一小时做技术评估，看现有 pipeline 的依赖、部署环境和团队熟悉度，历史上 TensorFlow 有 scalability 问题，那就先确认问题是否在当前数据规模下会复现，而不是直接否定；第三，明确分工和时间盒，PyTorch 主线负责端到端打通，另一组做 TensorFlow 的可行性 spike，下午三点前必须二选一，避免两边都半成品；第四，把决策依据和取舍写进简短文档同步给相关方，让分歧有据可查。取舍上我更看重交付确定性：框架本身不是壁垒，能按时上线、后续可迭代才是关键。",
+      "key_points": [
+        "先对齐交付标准，把框架之争拉回目标",
+        "按团队熟悉度与集成成本选主线方案",
+        "并行小规模验证，设时间盒做二选一",
+        "记录决策依据，保证后续可迭代"
+      ],
+      "pitfalls": [
+        "陷入框架优劣争论，忽略截止时间约束",
+        "两边同时推进导致都成半成品",
+        "低估历史 scalability 问题的复现风险"
+      ],
+      "follow_ups": [
+        "如果 PyTorch 主线在下午验证时失败，你的降级方案是什么？",
+        "如何向坚持 TensorFlow 的团队解释最终决策？"
+      ],
+      "source": "question_bank:ai_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：先按「最小可用、能上线」定方案，用 PyTorch 快速搭一版基线（团队更熟、集成成本可控），同时把 TensorFlow 版本作为并行备选，明早做一次小规模验证再定。我的处理分四步：第一，先对齐目标——明天 16:00 前要交付的是能跑通、能出结果的检测系统，不是最优模型，把争议从框架之争拉回到交付标准；第二，用一小时做技术评估，看现有 pipeline 的依赖、部署环境和团队熟悉度，历史上 TensorFlow 有 scalability 问题，那就先确认问题是否在当前数据规模下会复现，而不是直接否定；第三，明确分工和时间盒，PyTorch 主线负责端到端打通，另一组做 TensorFlow 的可行性 spike，下午三点前必须二选一，避免两边都半成品；第四，把决策依据和取舍写进简短文档同步给相关方，让分歧有据可查。取舍上我更看重交付确定性：框架本身不是壁垒，能按时上线、后续可迭代才是关键。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "回答结构清晰，四步处理（对齐目标、技术评估、时间盒分工、文档同步）覆盖了冲突解决与交付管理的关键点，且明确给出取舍依据（交付确定性优先），并针对题目中 TensorFlow 扩展性历史问题做了具体回应而非直接否定。可再补充的一点是：未明确说明如何在明早验证后快速回滚或切换的预案细节。"
+              },
+              {
+                "score": 9,
+                "reason": "回答结构清晰，四步处理（对齐交付目标、快速技术评估、时间盒分工与二选一决策点、文档留痕）覆盖了冲突解决与项目管理的关键要点，且明确以交付确定性为决策依据、给出取舍理由，还合理利用了历史 scalability 信息。可再补充的一点是：未明确说明如何处理两组意见分歧时的最终拍板机制（谁做决策人）以及上线后的回滚/风险预案。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:28:48"
+      }
+    },
+    {
+      "id": "q-d1c3b95368",
+      "role": "算法工程师",
+      "category": "大模型应用基础",
+      "difficulty": "",
+      "question": "请讲讲「CNN卷积神经网络基础」的关键点，并结合实际场景举例。",
+      "answer": "CNN的核心是用局部感受野、权值共享和池化高效提取空间特征，再补充几个基础机制细节。卷积层输出尺寸可按公式计算：out = (in + 2p - k)/s + 1，其中p是padding、k是kernel、s是stride；padding常用same保持尺寸，stride>1可下采样。卷积后一般接ReLU激活引入非线性，缓解梯度消失。感受野随层数和stride累积增大，浅层看边缘纹理，深层看语义部件。池化（如最大池化）做下采样，增强平移不变性。典型结构是「卷积-激活-池化」堆叠，最后接全局平均池化或全连接分类。实际场景：工业缺陷检测中，除CNN二分类外，还需数据增强（旋转、亮度扰动）应对小样本，用加权损失或过采样处理划痕样本少的类别不平衡；人脸考勤则用浅层提边缘、深层提五官组合。取舍上，CNN对局部平移特征高效，但长程依赖不如Transformer，故常见CNN+Transformer混合或多模态大模型中用ResNet等作视觉编码器。",
+      "key_points": [
+        "输出尺寸公式：(in+2p-k)/s+1，理解padding与stride",
+        "卷积后接ReLU引入非线性，感受野随层数累积",
+        "权值共享+池化降参、增强平移不变性",
+        "小样本场景需数据增强与类别不平衡处理",
+        "CNN局部高效但弱于长程依赖，常与Transformer混合"
+      ],
+      "pitfalls": [
+        "把互相关直接当严格数学卷积而不加说明",
+        "忽略padding/stride对输出尺寸和感受野的影响",
+        "小样本缺陷检测只堆模型不做增强与重采样"
+      ],
+      "follow_ups": [
+        "如何估算多层堆叠后某层的实际感受野大小？",
+        "在多模态大模型里CNN视觉编码器和ViT各自取舍是什么？"
+      ],
+      "source": "question_bank:zh_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "CNN的核心是用局部感受野、权值共享和池化来高效提取空间特征。卷积层通过滑动的卷积核做互相关运算，捕捉边缘、纹理等局部模式；权值共享大幅减少参数量，相比全连接网络更抗过拟合、也更省算力。池化层（如最大池化）做下采样，获得平移不变性并降低分辨率。典型结构是「卷积-激活-池化」堆叠加深，最后接全连接或全局平均池化做分类。实际场景举例：人脸考勤系统用浅层卷积提取边缘纹理、深层提取五官组合特征；工业缺陷检测中，CNN对表面划痕、裂纹做二分类；在大模型应用里，CNN也常作为视觉编码器（如 ViT 之前的 ResNet）为多模态大模型提供图像特征。取舍上，CNN对平移局部特征高效，但对长程依赖和全局关系不如 Transformer，所以现在常见 CNN+Transformer 混合结构。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "覆盖了局部感受野、权值共享、池化、典型结构、实际场景与CNN/Transformer取舍，要点准确且有具体例子；可再补充卷积输出尺寸计算、padding/stride等细节。"
+              },
+              {
+                "score": 8,
+                "reason": "覆盖了局部感受野、权值共享、池化、典型结构和实际场景，方向正确且有取舍讨论；但缺少卷积输出尺寸计算、padding/stride、激活函数（ReLU）、感受野计算等基础机制细节，场景举例也可更具体（如数据增强、类别不平衡处理）。"
+              }
+            ],
+            "passed": false
+          },
+          {
+            "round": 2,
+            "answer": "CNN的核心是用局部感受野、权值共享和池化高效提取空间特征，再补充几个基础机制细节。卷积层输出尺寸可按公式计算：out = (in + 2p - k)/s + 1，其中p是padding、k是kernel、s是stride；padding常用same保持尺寸，stride>1可下采样。卷积后一般接ReLU激活引入非线性，缓解梯度消失。感受野随层数和stride累积增大，浅层看边缘纹理，深层看语义部件。池化（如最大池化）做下采样，增强平移不变性。典型结构是「卷积-激活-池化」堆叠，最后接全局平均池化或全连接分类。实际场景：工业缺陷检测中，除CNN二分类外，还需数据增强（旋转、亮度扰动）应对小样本，用加权损失或过采样处理划痕样本少的类别不平衡；人脸考勤则用浅层提边缘、深层提五官组合。取舍上，CNN对局部平移特征高效，但长程依赖不如Transformer，故常见CNN+Transformer混合或多模态大模型中用ResNet等作视觉编码器。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "覆盖了CNN三大核心机制（局部感受野、权值共享、池化）、输出尺寸公式、感受野层级语义、典型结构与实际场景（工业缺陷检测的类别不平衡处理、人脸考勤），并给出与Transformer的取舍对比，准确且有工程细节。可再补充的点：权值共享带来的参数量优势的具体说明、反向传播/梯度在卷积中的传播机制。"
+              },
+              {
+                "score": 9,
+                "reason": "覆盖了CNN三大核心机制（局部感受野、权值共享、池化）、输出尺寸公式、非线性激活、感受野演进、典型结构，并结合工业缺陷检测与人脸考勤给出实际场景及类别不平衡、数据增强等工程要点，最后还提到与Transformer的取舍和混合架构，整体准确且有深度。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:29:09"
+      }
+    },
+    {
+      "id": "q-b971e8e164",
+      "role": "算法工程师",
+      "category": "大模型应用基础",
+      "difficulty": "",
+      "question": "请讲讲「GPT&Bert&T5」的关键点，并结合实际场景举例。",
+      "answer": "结论：三者是预训练语言模型的三条代表路线——BERT是双向编码器，擅长理解；GPT是自回归解码器，擅长生成；T5是编码器-解码器统一框架，把任务都转成文本到文本。BERT用MLM预训练，双向注意力看到全文，输出上下文相关的表示，适合分类、抽取、检索、NER等判别式任务；NSP后来被证明作用有限，更多是让模型适应句子对输入。GPT用因果语言模型单向预测下一个token，天然适合续写、对话、代码生成，位置编码从固定正弦演进到可学习或旋转式以支持更长上下文，指令微调和RLHF让它变成通用助手，代价是长文本一致性与事实性需额外对齐。T5用span corruption预训练，遮盖连续片段让模型还原，把分类等任务也转成文本生成形式，一个模型可切换翻译、摘要、问答，工程上灵活但推理成本通常高于纯编码器。实际场景：客服意图分类、搜索召回用BERT类；营销文案、对话机器人用GPT类；多任务统一pipeline或结构化抽取可用T5类。选型看任务是理解还是生成、延迟预算和是否需要多任务复用。",
+      "key_points": [
+        "BERT双向编码器+MLM，适合理解类任务",
+        "GPT自回归CLM，适合生成与对话",
+        "T5编码器-解码器+span corruption统一文本到文本",
+        "NSP作用有限，分类任务T5需转文本形式",
+        "选型看理解/生成、延迟与多任务复用"
+      ],
+      "pitfalls": [
+        "认为BERT的NSP对预训练贡献很大",
+        "忽略T5把分类也转成文本带来的输出解析成本",
+        "以为GPT上下文长度固定不变，实际随位置编码方案演进"
+      ],
+      "follow_ups": [
+        "MLM的mask比例一般是多少，为什么不能太高或太低？",
+        "实际业务中如何在BERT类小模型和GPT类大模型之间做延迟与效果权衡？"
+      ],
+      "source": "question_bank:zh_questions.json",
+      "license": "MIT",
+      "origin": "ai-draft",
+      "reviewed": true,
+      "reviewed_at": "2026-12-18",
+      "review_status": "passed",
+      "review": {
+        "passed": true,
+        "status": "passed",
+        "threshold": 9,
+        "max_rounds": 2,
+        "final_scores": [
+          9,
+          9
+        ],
+        "final_reasons": [],
+        "rounds": [
+          {
+            "round": 1,
+            "answer": "结论：三者是预训练语言模型的三条代表路线——BERT是双向编码器，擅长理解类任务；GPT是自回归解码器，擅长生成；T5是编码器-解码器统一框架，把任务都转成文本到文本。BERT用MLM和NSP预训练，双向注意力看到全文，输出上下文相关的表示，适合分类、抽取、检索、NER等判别式任务，但只能逐段编码、不能自由生成。GPT用因果语言模型单向预测下一个token，天然适合续写、对话、代码生成，后来的指令微调和RLHF让它变成通用助手，代价是长文本一致性与事实性需额外对齐。T5把输入输出都当文本序列，用span corruption预训练，一个模型可切换翻译、摘要、问答等任务，工程上灵活但推理成本通常高于纯编码器。实际场景：客服意图分类、搜索召回用BERT类；营销文案、对话机器人用GPT类；多任务统一pipeline或结构化抽取可用T5类。选型看任务是理解还是生成、延迟预算和是否需要多任务复用。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "三条路线的核心机制（双向编码/自回归/编码-解码）、预训练目标（MLM+NSP/CLM/span corruption）、各自擅长任务与取舍、以及场景选型都覆盖准确，例子具体；可再补充的是对T5与GPT类在实际工程中微调/提示词用法的差异。"
+              },
+              {
+                "score": 8,
+                "reason": "三条路线的核心机制（双向编码器/MLM+NSP、自回归CLM、编码器-解码器+span corruption）、各自擅长任务、取舍（BERT不能自由生成、GPT需对齐、T5推理成本高）与选型维度都覆盖到位，场景举例贴切。可再补充的细节：BERT的NSP作用有限、GPT的上下文长度/位置编码演进、T5的span corruption比例与分类任务需转文本等具体机制。"
+              }
+            ],
+            "passed": false
+          },
+          {
+            "round": 2,
+            "answer": "结论：三者是预训练语言模型的三条代表路线——BERT是双向编码器，擅长理解；GPT是自回归解码器，擅长生成；T5是编码器-解码器统一框架，把任务都转成文本到文本。BERT用MLM预训练，双向注意力看到全文，输出上下文相关的表示，适合分类、抽取、检索、NER等判别式任务；NSP后来被证明作用有限，更多是让模型适应句子对输入。GPT用因果语言模型单向预测下一个token，天然适合续写、对话、代码生成，位置编码从固定正弦演进到可学习或旋转式以支持更长上下文，指令微调和RLHF让它变成通用助手，代价是长文本一致性与事实性需额外对齐。T5用span corruption预训练，遮盖连续片段让模型还原，把分类等任务也转成文本生成形式，一个模型可切换翻译、摘要、问答，工程上灵活但推理成本通常高于纯编码器。实际场景：客服意图分类、搜索召回用BERT类；营销文案、对话机器人用GPT类；多任务统一pipeline或结构化抽取可用T5类。选型看任务是理解还是生成、延迟预算和是否需要多任务复用。",
+            "scores": [
+              {
+                "score": 9,
+                "reason": "三条路线的核心机制（MLM/NSP、CLM、span corruption）、适用任务、工程取舍与选型维度均覆盖准确，场景举例贴合实际；可再补充如BERT的[CLS]池化与微调方式、T5的scale系列或GPT的KV cache等细节。"
+              },
+              {
+                "score": 9,
+                "reason": "三条路线的核心机制（MLM/NSP、因果LM、span corruption）、适用任务与选型取舍均准确覆盖，场景举例贴合实际；可再补充BERT不擅长生成、GPT上下文窗口限制等细节。"
+              }
+            ],
+            "passed": true
+          }
+        ],
+        "error": "",
+        "model": "mimo-v2.6-flash",
+        "finished_at": "2026-12-18T22:29:16"
+      }
+    }
+  ],
+  "batch_id": "all-roles-2each",
+  "role": "全岗位"
+}

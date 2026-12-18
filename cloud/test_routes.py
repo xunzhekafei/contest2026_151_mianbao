@@ -574,13 +574,13 @@ class TestTextInterview(RouteTestCase):
 
     def test_role_comes_from_the_session_not_the_client(self):
         """刷新页面后客户端可能忘了当初选的岗位 —— 不能让它把整场带偏。"""
-        started, llm, _, _ = self.post_text({"role": "大模型算法工程师", "state": "start"})
+        started, llm, _, _ = self.post_text({"role": "算法工程师", "state": "start"})
         session_id = started.get_json()["session_id"]
 
         _, llm, _, _ = self.post_text({"session_id": session_id,
                                        "role": "AI 应用开发",      # 客户端记错了
                                        "text": "你好。"})
-        self.assertEqual(llm.call_args.args[0], "大模型算法工程师",
+        self.assertEqual(llm.call_args.args[0], "算法工程师",
                          "岗位该以会话里的为准")
 
     def test_start_prompt_guards_against_role_play(self):

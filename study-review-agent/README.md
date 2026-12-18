@@ -46,7 +46,16 @@ python study-review-agent/queue_questions.py --list-roles
 python study-review-agent/queue_questions.py --role "智能体开发" --count 20 \
     --out study-review-agent/inbox/agent-dev-20.json
 
+# 或：全部岗位各取 N 道（例如 8 个岗位 × 2 题）
+python study-review-agent/queue_questions.py --all-roles --per-role 2 \
+    --out study-review-agent/inbox/all-roles-2each.json
+
 # 3) 跑复核（默认并发 4、最多 2 轮；结果写到 outbox/）
+#    例：首次试跑 8 个岗位 × 2 题 = 16 题，并发 4
+#    MIMO_API_KEY=... cloud/.venv/Scripts/python.exe study-review-agent/review_agent.py \
+#      --input study-review-agent/inbox/all-roles-2each.json \
+#      --output study-review-agent/outbox/all-roles-2each.reviewed.json \
+#      --concurrency 4 --max-rounds 2
 MIMO_API_KEY="$(cat ~/.mimo_key)" cloud/.venv/Scripts/python.exe \
     study-review-agent/review_agent.py \
     --input study-review-agent/inbox/agent-dev-20.json \

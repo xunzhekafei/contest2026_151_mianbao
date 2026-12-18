@@ -132,7 +132,7 @@ pick_candidates(role, query, asked_text, round_index, limit=3)
 build_reference_block(role, query, asked_text, round_index, limit)  # 无匹配返回 ""
 ```
 
-**数据**：`../question_bank/data/`（9615 题 / 9 个岗位 / 5 个 JSON）。文件名是**白名单**，不用 `glob` —— 目录里多放一个未登记的题库文件也不会被读进来。
+**数据**：`../question_bank/data/`（9615 题 / 8 个岗位 / 5 个 JSON）。文件名是**白名单**，不用 `glob` —— 目录里多放一个未登记的题库文件也不会被读进来。
 
 > 五条设计约束（为什么这么写、参考块为什么只能进 system prompt）都记在模块 docstring 里；对应的 22 项单测见 5.5。
 
@@ -243,7 +243,7 @@ build_reference_block(role, query, asked_text, round_index, limit)  # 无匹配�
 | 端点 | `POST /api/interview/text` |
 | 动作 | `state="start"` → 建会话并**让面试官先说第一句**；其余 → 提交一次文字回答 |
 | 页面 | `/text`（与前两个视图**共用同一个 HTML**，按路径分支） |
-| 岗位 | 页面上可选**题库里全部 9 个岗位**；板子上按 K3 也能在两场面试之间循环切换（2026-10-15 加，见台账 §11.46） |
+| 岗位 | 页面上可选**题库里全部 8 个岗位**；板子上按 K3 也能在两场面试之间循环切换（2026-10-15 加，见台账 §11.46） |
 
 三条刻意的边界：
 

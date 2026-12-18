@@ -26,14 +26,13 @@ SOURCE = SOURCE_PATH.read_text(encoding="utf-8")
 # 允许 import 的顶层模块 —— 这份名单就是"离线可测"的保证
 ALLOWED_IMPORTS = {"json", "logging", "pathlib", "re", "threading", "unicodedata"}
 
-# 九个岗位的题数（与 question_bank/README.md 的出处表一致）
+# 八个岗位的题数（与 question_bank/README.md 的出处表一致）
 ZH_ROLE_COUNTS = {
     "AI 应用开发": 748,
     "智能体开发": 315,
-    "大模型算法工程师": 120,
     "前端工程师": 6160,
     "后端开发工程师": 492,
-    "算法工程师": 133,
+    "算法工程师": 253,
 }
 
 EN_ROLE_COUNTS = {
@@ -214,7 +213,8 @@ class TestRoleMapping(unittest.TestCase):
             "AI Agent 开发": "智能体开发",          # 旧英文名仍可映射
             "AI Agent开发": "智能体开发",
             "智能体开发": "智能体开发",
-            "大模型算法工程师": "大模型算法工程师",
+            "大模型算法工程师": "算法工程师",
+            "大模型算法": "算法工程师",
             "算法": "算法工程师",
             "算法工程师": "算法工程师",
             "前端": "前端工程师",
@@ -283,7 +283,7 @@ class TestDeterminismAndBudget(unittest.TestCase):
                              [r["question"] for r in picks[1]])
 
     def test_block_within_hard_limit_all_roles_all_rounds(self):
-        """9 个岗位 × 10 轮块长恒 ≤ 400 —— 这是端侧 8MiB 缓冲的第一道保险。"""
+        """8 个岗位 × 10 轮块长恒 ≤ 400 —— 这是端侧 8MiB 缓冲的第一道保险。"""
         worst = ("", 0)
         for role in ALL_ROLES:
             for round_index in range(10):
@@ -368,7 +368,7 @@ class TestRoleFocusCoverage(unittest.TestCase):
     def test_每个题库岗位都有追问角度(self):
         focus = self._focus()
         # 2026-10-31 岗位名改中文后，旧英文键保留给历史会话/排练用；
-        # 新键必须与题库的九个中文岗位一一对应（多一个少一个都算漂移）。
+        # 新键必须与题库的八个中文岗位一一对应（多一个少一个都算漂移）。
         legacy = {"AI Agent 开发", "AI/ML Engineer", "Data Scientist", "Data Analyst"}
         self.assertEqual(set(focus) - legacy, set(ALL_ROLES),
                          "role_focus 的新键必须与题库岗位一一对应（多了少了都是漂移）")

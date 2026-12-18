@@ -4720,3 +4720,38 @@ MD 导出含笔记节、PDF 200 且 `%PDF` 头正常。
   但检查当前 `D:\面包包\firmware` 镜像（3131ebe2）字符串没有「前端工程师」「后端开发工程师」，
   说明上次编镜像时 VM 的 app_config.h 仍是旧 6 岗位版——源码已加、镜像未带入，
   下次烧录前需把 app_config.h 同步到 VM 重新编译并上板验 K3 切 9 岗位。
+
+### 11.96 岗位合并为 8 个 + 8 岗位×2 题试跑（2026-12-18）
+
+**岗位合并**
+* 「大模型算法工程师」(120 题) 并入「算法工程师」(133 → **253 题**)；题库总数仍 9615，
+  岗位数 9 → 8：AI 应用开发 / 智能体开发 / 机器学习工程师 / 数据科学家 / 数据分析师 /
+  前端工程师 / 后端开发工程师 / 算法工程师。
+* 改动：`question_bank/data/zh_questions.json`（120 条 role 替换，保留原 LF 行尾）；
+  `cloud/question_bank.py` 的 ROLE_ALIASES（大模型算法/大模型算法工程师/LLM 算法/
+  大模型工程师 → 算法工程师）；`cloud/static/index.html` 的 ROLES（8 个）；
+  `skills/next_question.json` 的 role_focus（删除大模型键，合并进算法工程师的追问角度）；
+  固件 `app/ai_interview/app_config.h`（`APP_ROLE_COUNT 8`，删大模型算法工程师）；
+  `Kconfig` / `README.md` / `cloud/README.md` / `question_bank/README.md` / 导入器；
+  测试同步（`test_question_bank`、`test_routes`）。
+* 全量 **25 个测试文件通过**；`queue_questions.py --list-roles` 显示 8 岗位。
+
+**固件镜像重新编译（已修上次漏岗位问题）**
+* 把 `app_config.h` 同步到 VM 重新编译 → `pack finish`；新镜像
+  `6bcd365d4e47503e2c420a35c33c024a539ad251f9661d9e53a91dca9b2aa532` 已覆盖
+  `D:\面包包\firmware\`（仍只保留这一个镜像）。
+* 镜像字符串检查：`前端工程师` / `后端开发工程师` / `算法工程师` 各 1，`大模型算法工程师` 0；
+  即端侧现在是 8 岗位，K3 循环切换不会再有已合并岗位（尚未重新上板验证）。
+
+**复核 Agent 试跑：8 岗位 × 2 题**
+* `queue_questions.py --all-roles --per-role 2` → `inbox/trial-8-roles-2each.json`（16 题）；
+  `review_agent.py --concurrency 4 --max-rounds 2` → `outbox/trial-8-roles-2each.reviewed.json`。
+* 结果：**14 / 16 通过，2 题失败**（均为较长的英文场景题，双评审要求很细）：
+  - `q-e8fc1e062c`（数据科学家，事件驱动欺诈评分模型）：第二轮 [9, 8]，理由：未量化
+    「收入影响」（竞价胜率/出价损失估算方法）、没覆盖数据源不一致的常见根因分类、
+    降级策略缺少事前误杀率风险控制；
+  - `q-ac6b7cadb0`（机器学习工程师，AdTech 欺诈检测 RL）：两轮 [8, 8]，理由：GDPR
+    部分过于简略（数据最小化/合法基础/DPIA/跨境传输）、计算资源与在线推理成本
+    缺少具体取舍、误报控制缺少指标（precision@recall、FPR 约束）与在线监控闭环。
+* 达到默认 max-rounds 2（初稿 + 重答一次）仍未过，按设计标 failed 保留理由，未自动
+  再无限重答；可直接用失败理由人工补写，或对这两题用 `--max-rounds 3` 再跑一轮。

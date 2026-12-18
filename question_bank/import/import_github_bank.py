@@ -343,7 +343,7 @@ SOURCES = [
      "include": ("docs/01-面试八股文", "docs/06-面试问答集"),
      "extract": _extract_agent_guide},
     {"repo": "aceliuchanghong/FAQ_Of_LLM_Interview", "dir": "llm-faq",
-     "role": "大模型算法工程师", "out": "zh_questions.json",
+     "role": "算法工程师", "out": "zh_questions.json",
      # 白名单：技术各篇；排除 3-面试问题记录（作者个人求职日志）/thoughts/using_files
      "include": ("1-大模型应用基础", "2-大模型优化技术", "4-分布式训练篇",
                  "5-高效微调篇", "6-强化学习基础", "pytorch"),
@@ -367,7 +367,7 @@ SOURCES = [
      "section": r"^##\s+(.+)",
      "category": "section"},
     {"repo": "lengyue1024/BAT_interviews", "dir": "bat-interviews",
-     "role": "大模型算法工程师", "out": "zh_questions.json",
+     "role": "算法工程师", "out": "zh_questions.json",
      "files": "机器学习.md",
      # 该仓库同一文件里有两种标题格式：`### N、题干`（MySQL/Spring）与 `#### N 题干`（Python/前端）
      "pattern": r"^\s*#{2,6}\s*\d+\s*[、. ]\s*(.+)",

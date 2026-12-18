@@ -53,13 +53,13 @@ config APP_AI_INTERVIEW_ROLE
 	default "AI 应用开发"
 	---help---
 		演示岗位。取值要和云端题库 question_bank/data/ 里的 role 对得上
-		（`AI 应用开发` / `AI Agent 开发` / `大模型算法工程师` /
-		`AI/ML Engineer` / `Data Scientist` / `Data Analyst`），
+		（`AI 应用开发` / `智能体开发` / `机器学习工程师` /
+		`数据科学家` / `数据分析师` / `前端工程师` / `后端开发工程师` / `算法工程师`），
 		否则云端找不到参考题，会静默退化成自由提问（面试照样能跑）。
 
 		⚠️ 岗位名里有空格。运行期**不要**用 `nsh> set ROLE AI 应用开发` 覆盖 ——
 		NSH 的 set 按空白分词，值只会拿到 `AI`。**板上换岗位用 K3**（两场面试
-		之间按，循环切换上面这 6 个岗位，2026-10-15 加）；另外两条路是改这里
+		之间按，循环切换上面这 8 个岗位，2026-10-15 加）；另外两条路是改这里
 		重新编译、或写成不含空格的别名（别名表见 cloud/question_bank.py 的
 		ROLE_ALIASES）。
 

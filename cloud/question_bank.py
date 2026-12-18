@@ -129,11 +129,12 @@ ROLE_ALIASES = {
     "智能体工程师": "智能体开发",
     "智能体": "智能体开发",
     "aiagent开发": "智能体开发",
-    # 大模型算法工程师（保留原岗位）
-    "大模型算法": "大模型算法工程师",
+    # 算法工程师（2026-12-18 合并原「大模型算法工程师」岗位）
+    "大模型算法": "算法工程师",
+    "大模型算法工程师": "算法工程师",
     "算法工程师": "算法工程师",
-    "llm算法工程师": "大模型算法工程师",
-    "大模型工程师": "大模型算法工程师",
+    "llm算法工程师": "算法工程师",
+    "大模型工程师": "算法工程师",
     # 英文侧（ai_questions.json 的三个岗位）—— 旧英文名继续可用，映射到中文岗位
     "aimlengineer": "机器学习工程师",
     "ai/mlengineer": "机器学习工程师",   # "AI/ML Engineer" 去空格后的形态
@@ -310,7 +311,7 @@ def normalize_role(role: str) -> str:
         return role_map[key]
     if key in ROLE_ALIASES:           # ②（目标合法性由单测保证）
         return ROLE_ALIASES[key]
-    # ③ 双向包含：谁的岗位名更长用谁的（`大模型算法工程师` 优先于 `算法工程师`）
+    # ③ 双向包含：谁的岗位名更长用谁的（例如 `AI 应用开发工程师` 命中 `AI 应用开发`）
     best = ""
     for candidate in role_map:
         if key in candidate or candidate in key:

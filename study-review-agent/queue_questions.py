@@ -110,6 +110,10 @@ def main():
     parser = argparse.ArgumentParser(description="按岗位和数量生成学习题单的待复核批次")
     parser.add_argument("--list-roles", action="store_true", help="只列出题库岗位与题量")
     parser.add_argument("--role", help="岗位名（支持别名，如 AI 应用开发 / 智能体开发）")
+    parser.add_argument("--all-roles", action="store_true",
+                        help="对题库里全部岗位各取 --per-role 道（忽略 --role）")
+    parser.add_argument("--per-role", type=int, default=2,
+                        help="配合 --all-roles：每个岗位取几道（默认 2）")
     parser.add_argument("--count", type=int, default=30, help="取题数量")
     parser.add_argument("--out", help="输出 inbox JSON 路径")
     parser.add_argument("--batch-id", help="批次 id（默认 role + 数量）")
@@ -125,74 +129,87 @@ def main():
     if args.list_roles:
         list_roles()
         return
-    if not args.role or not args.out:
-        raise SystemExit("需要 --role 和 --out（或使用 --list-roles）")
-
-    canonical = qb.normalize_role(args.role)
-    if not canonical:
-        raise SystemExit(f"无法把岗位「{args.role}」映射到题库岗位；可先 --list-roles 查看")
+    if not args.out:
+        raise SystemExit("需要 --out（或使用 --list-roles）")
+    if not args.all_roles and not args.role:
+        raise SystemExit("需要 --role 或 --all-roles")
 
     records = load_records()
     exclude = set() if args.include_existing else existing_questions()
     answers = load_answers(args.answers_json)
-    candidates = []
-    seen = set()
-    for rec in records:
-        if qb.normalize_role(str(rec.get("role") or "")) != canonical:
-            continue
-        if args.category and args.category.lower() not in str(rec.get("category") or "").lower():
-            continue
-        question = str(rec.get("question") or "").strip()
-        key = norm(question)
-        if not question or key in seen or key in exclude:
-            continue
-        seen.add(key)
-        candidates.append(rec)
 
-    if args.shuffle:
-        random.Random(args.seed).shuffle(candidates)
-    count = max(1, int(args.count))
-    picked = candidates[:count]
-    if len(picked) < count:
-        print(f"[warn] 岗位「{canonical}」可用的新题只有 {len(picked)} 道，少于请求的 {count} 道",
-              file=sys.stderr)
+    if args.all_roles:
+        roles = sorted({qb.normalize_role(str(r.get("role") or "")) for r in records}
+                       - {""})
+        targets = [(role, max(1, int(args.per_role))) for role in roles]
+        scope_label = "全岗位"
+    else:
+        canonical = qb.normalize_role(args.role)
+        if not canonical:
+            raise SystemExit(f"无法把岗位「{args.role}」映射到题库岗位；可先 --list-roles 查看")
+        targets = [(canonical, max(1, int(args.count)))]
+        scope_label = canonical
 
+    seen = set(exclude)
     items = []
-    for rec in picked:
-        question = str(rec.get("question") or "").strip()
-        item = {
-            "id": make_id(canonical, question),
-            "role": canonical,
-            "category": str(rec.get("category") or "").strip(),
-            "difficulty": str(rec.get("difficulty") or "").strip(),
-            "question": question,
-            "answer": "",
-            "key_points": [],
-            "pitfalls": [],
-            "follow_ups": [],
-            "source": "question_bank:" + rec.get("_file", ""),
-            "license": "MIT",
-            "origin": "ai-draft",
-            "reviewed": False,
-        }
-        answer = answers.get(norm(question))
-        if answer:
-            item["answer"] = str(answer.get("answer") or "").strip()
-            item["origin"] = "open-source"
-            item["trusted"] = True
-            if answer.get("source"):
-                item["source"] = str(answer["source"])
-            if answer.get("license"):
-                item["license"] = str(answer["license"])
-            for field in ("key_points", "pitfalls", "follow_ups"):
-                if isinstance(answer.get(field), list):
-                    item[field] = answer[field]
-        items.append(item)
+    remaining = 0
+    for role_index, (canonical, count) in enumerate(targets):
+        candidates = []
+        for rec in records:
+            if qb.normalize_role(str(rec.get("role") or "")) != canonical:
+                continue
+            if args.category and args.category.lower() not in str(rec.get("category") or "").lower():
+                continue
+            question = str(rec.get("question") or "").strip()
+            key = norm(question)
+            if not question or key in seen:
+                continue
+            seen.add(key)
+            candidates.append(rec)
+        if args.shuffle:
+            random.Random(args.seed + role_index).shuffle(candidates)
+        picked = candidates[:count]
+        remaining += max(0, len(candidates) - len(picked))
+        if len(picked) < count:
+            print(f"[warn] 岗位「{canonical}」可用的新题只有 {len(picked)} 道，少于请求的 {count} 道",
+                  file=sys.stderr)
+        for rec in picked:
+            question = str(rec.get("question") or "").strip()
+            item = {
+                "id": make_id(canonical, question),
+                "role": canonical,
+                "category": str(rec.get("category") or "").strip(),
+                "difficulty": str(rec.get("difficulty") or "").strip(),
+                "question": question,
+                "answer": "",
+                "key_points": [],
+                "pitfalls": [],
+                "follow_ups": [],
+                "source": "question_bank:" + rec.get("_file", ""),
+                "license": "MIT",
+                "origin": "ai-draft",
+                "reviewed": False,
+            }
+            answer = answers.get(norm(question))
+            if answer:
+                item["answer"] = str(answer.get("answer") or "").strip()
+                item["origin"] = "open-source"
+                item["trusted"] = True
+                if answer.get("source"):
+                    item["source"] = str(answer["source"])
+                if answer.get("license"):
+                    item["license"] = str(answer["license"])
+                for field in ("key_points", "pitfalls", "follow_ups"):
+                    if isinstance(answer.get(field), list):
+                        item[field] = answer[field]
+            items.append(item)
 
-    batch_id = args.batch_id or (canonical + "-" + str(len(items)))
+    default_id = (f"all-roles-{args.per_role}each" if args.all_roles
+                  else f"{scope_label}-{len(items)}")
+    batch_id = args.batch_id or default_id
     batch = {
         "batch_id": batch_id,
-        "role": canonical,
+        "role": scope_label,
         "count": len(items),
         "created_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "items": items,
@@ -201,8 +218,8 @@ def main():
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(batch, ensure_ascii=False, indent=2) + "\n",
                         encoding="utf-8")
-    print(f"已生成 {out_path}：{len(items)} 题（岗位 {canonical}"
-          + (f"，题库剩余 {len(candidates) - len(picked)} 道可继续取" if len(candidates) > len(picked) else "")
+    print(f"已生成 {out_path}：{len(items)} 题（{scope_label}"
+          + (f"，题库剩余 {remaining} 道可继续取" if remaining else "")
           + "）")
 
 

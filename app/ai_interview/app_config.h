@@ -194,17 +194,16 @@ static inline const char *app_role(void)
 
 
 /* ---- 内置岗位表（K3 循环切换用）----
- * 九个名字必须与云端题库的 role 一字不差。
+ * 八个名字必须与云端题库的 role 一字不差。
  * 顺序与网页岗位列表保持一致。
  */
-#define APP_ROLE_COUNT 9
+#define APP_ROLE_COUNT 8
 
 static inline const char *app_role_at(int index)
 {
     static const char *const roles[APP_ROLE_COUNT] = {
         "AI 应用开发",
         "智能体开发",
-        "大模型算法工程师",
         "机器学习工程师",
         "数据科学家",
         "数据分析师",
