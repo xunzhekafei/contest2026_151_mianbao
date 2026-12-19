@@ -859,10 +859,17 @@ def _live_response(session_id, session, state, answer=None,
                 stream_sentence(sentence)
             ai_text = result.get("text", "")
             next_action = result.get("next_action", "continue")
-            # 报告分支不走 LLM 流式，因此不会经过 on_token；必须在这里补发一句
-            # 报告 TTS，否则设备只收到 done 文本，会误以为音频已分段播完而静音。
+            # 报告分支不走 LLM 流式，因此不会经过 on_token；必须在这里补发报告
+            # TTS，否则设备只收到 done 文本，会误以为音频已分段播完而静音。
+            # 2026-12-20：报告也按句子拆成多个 sentence 帧 —— 整段 200 字报告合成
+            # 成 ~2.5MB base64 单帧，端侧行/帧缓冲 + JSON + WAV 同时峰值过高，
+            # 会把板子内存打爆（TTS 已生成却听不到报告）；拆句后每帧几百 KB，
+            # 与普通追问同路径。
             if next_action != "continue" and not emitted_sentences:
-                stream_sentence(ai_text)
+                for sentence in acc.feed(ai_text):
+                    stream_sentence(sentence)
+                for sentence in acc.flush():
+                    stream_sentence(sentence)
             session.add_ai_message(ai_text)
             if next_action != "continue":
                 session.finish()

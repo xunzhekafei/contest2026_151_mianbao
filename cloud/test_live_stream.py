@@ -144,6 +144,20 @@ class TestLiveRoute(unittest.TestCase):
         self.assertIn('"audio": "ZmFrZQ=="', body)
         self.assertIn('"next_action": "finish"', body)
 
+    def test_long_report_is_split_into_multiple_sentence_frames(self):
+        """长报告拆成多句流式下发，避免单帧几 MB 把板子内存打爆。"""
+        self.app_mod.llm_interview = lambda *args, **kwargs: {
+            "text": "第一句评估内容比较长。第二句继续分析问题。第三句给出改进建议。",
+            "next_action": "finish"}
+        self.app_mod.tts_text_to_audio = lambda text, style=None: "ZmFrZQ=="
+        with mock.patch.object(self.app_mod, "_start_review_stream"), \
+             mock.patch.object(self.app_mod, "_start_scoring"):
+            resp = self.client.post("/api/interview/live", json={
+                "role": "智能体开发", "pressure": "标准", "target_rounds": 4,
+                "text": "我的回答。"})
+        body = resp.data.decode("utf-8")
+        self.assertGreaterEqual(body.count("event: sentence"), 3)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
