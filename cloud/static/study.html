@@ -176,39 +176,83 @@
   .filter-chip.active { background: var(--brand-dim); border-color: #b9cdf5; color: var(--brand-deep); font-weight: 600; }
   .filter-chip .n { color: var(--ink-dim); margin-left: 4px; font-variant-numeric: tabular-nums; }
 
-  .study-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .study-layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; align-items: start; }
   .card {
     background: rgba(255,255,255,.94); border: 1px solid var(--line);
     border-radius: var(--r-xl); box-shadow: var(--shadow-md);
   }
-  .q-nav { padding: 16px; position: sticky; top: 12px; }
-  .q-nav-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 12.5px; color: var(--ink-dim); }
-  .q-nav-head b { color: var(--ink); font-weight: 600; }
-  .q-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
-  .q-cell {
-    position: relative; aspect-ratio: 1; min-height: 40px;
-    display: grid; place-items: center;
-    border-radius: 11px; border: 1px solid var(--line);
-    background: #fff; color: var(--ink-dim); font: inherit; font-size: 12.5px;
-    font-variant-numeric: tabular-nums; cursor: pointer;
-    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  .growth-panel {
+    padding: 16px; position: sticky; top: 12px;
+    max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: thin;
   }
-  .q-cell:hover { border-color: #c8d5f5; transform: translateY(-1px); }
-  .q-cell.known { background: var(--ok-dim); border-color: #c9ebd5; color: var(--ok-ink); }
-  .q-cell.fuzzy { background: var(--amber-dim); border-color: #f2d9b0; color: var(--amber); }
-  .q-cell.unknown { background: var(--err-dim); border-color: #f0c4c0; color: var(--err-ink); }
-  .q-cell.due::after {
-    content: ""; position: absolute; top: 4px; right: 4px;
-    width: 6px; height: 6px; border-radius: 50%; background: var(--brand);
+  .growth-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .growth-head b { font-size: 14px; color: var(--ink); }
+  .growth-sub { font-size: 11.5px; color: var(--ink-dim); margin: 2px 0 0; }
+  .growth-badge {
+    flex: none; font-size: 12px; font-weight: 700; color: var(--brand-deep);
+    background: var(--brand-dim); border: 1px solid #d6e2fb;
+    border-radius: var(--r-pill); padding: 2px 9px; font-variant-numeric: tabular-nums;
   }
-  .q-cell.current { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(37,84,216,.16); font-weight: 700; color: var(--brand-deep); }
-  .q-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; font-size: 11.5px; color: var(--ink-dim); }
-  .q-legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .q-legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
-  .q-legend .known { background: var(--ok-dim); border: 1px solid #c9ebd5; }
-  .q-legend .fuzzy { background: var(--amber-dim); border: 1px solid #f2d9b0; }
-  .q-legend .unknown { background: var(--err-dim); border: 1px solid #f0c4c0; }
-  .q-nav-empty { font-size: 12.5px; color: var(--ink-dim); padding: 12px 2px; line-height: 1.7; }
+  .growth-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .growth-metric {
+    border: 1px solid var(--line); background: var(--surface);
+    border-radius: 14px; padding: 10px 12px; min-width: 0;
+  }
+  .gm-label { display: block; font-size: 11.5px; color: var(--ink-dim); margin-bottom: 3px; }
+  .gm-value { display: flex; align-items: baseline; gap: 4px; }
+  .gm-value b { font-size: 24px; line-height: 1.1; color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .gm-value span { font-size: 11.5px; color: var(--ink-dim); }
+  .growth-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .gs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .gs-head h3 { font-size: 12.5px; font-weight: 700; letter-spacing: .05em; color: var(--ink); margin: 0; }
+  .gs-head span { font-size: 11px; color: var(--ink-dim); }
+  .trend-list { display: grid; gap: 7px; }
+  .trend-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  }
+  .trend-main { flex: 1; min-width: 0; }
+  .trend-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .trend-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .trend-val { font-size: 16px; font-weight: 750; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .trend-delta { font-size: 11px; font-weight: 700; border-radius: var(--r-pill); padding: 1px 6px; font-variant-numeric: tabular-nums; }
+  .trend-delta.up { color: var(--ok-ink); background: var(--ok-dim); }
+  .trend-delta.down { color: var(--err-ink); background: var(--err-dim); }
+  .trend-delta.flat { color: var(--ink-dim); background: #eef1f6; }
+  .trend-sub { font-size: 10.5px; color: var(--ink-dim); margin-top: 2px; }
+  .spark { width: 78px; height: 26px; flex: none; overflow: visible; }
+  .spark-base { stroke: #dfe6f0; stroke-width: 1; }
+  .spark-line { fill: none; stroke: var(--brand); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .spark-dot { fill: var(--brand); }
+  .trend-empty { font-size: 11px; color: var(--ink-dim); }
+  .pie-wrap { display: flex; align-items: center; gap: 12px; }
+  .pie-box { width: 104px; height: 104px; flex: none; }
+  .pie-svg { width: 100%; height: 100%; display: block; }
+  .pie-num { font-size: 20px; font-weight: 800; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  .pie-sub { font-size: 8.5px; fill: var(--ink-dim); }
+  .pie-legend { display: grid; gap: 5px; min-width: 0; flex: 1; }
+  .pie-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-dim); }
+  .pie-item i { width: 8px; height: 8px; border-radius: 2px; flex: none; display: inline-block; }
+  .pie-item b { margin-left: auto; color: var(--ink-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .review-legend { display: flex; flex-wrap: wrap; gap: 5px 9px; margin: 0 0 10px; font-size: 10.5px; color: var(--ink-dim); }
+  .review-legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .rl-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .rl-dot.low { background: #dc2626; }
+  .rl-dot.bridge { background: linear-gradient(135deg, #dc2626, #d99a00); }
+  .rl-dot.mid { background: #d99a00; }
+  .rl-dot.high { background: #16a34a; }
+  .review-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 260px; overflow-y: auto; padding-right: 2px; }
+  .review-chip {
+    font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.35;
+    min-height: 30px; display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line);
+    cursor: pointer; text-align: left;
+    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  }
+  .review-chip:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(19,27,46,.08); }
+  .review-chip.current { box-shadow: 0 0 0 2px var(--brand); }
+  .rc-score { font-size: 10px; font-weight: 800; opacity: .78; font-variant-numeric: tabular-nums; }
+  .review-empty { font-size: 11.5px; line-height: 1.7; color: var(--ink-dim); margin: 0; }
 
   .study-card { padding: 24px 26px 22px; min-height: 420px; position: relative; overflow: hidden; }
   .study-card::before {
@@ -226,7 +270,9 @@
   .chip.known { color: var(--ok-ink); background: var(--ok-dim); border-color: #c9ebd5; }
   .chip.fuzzy { color: var(--amber); background: var(--amber-dim); border-color: #f2d9b0; }
   .chip.unknown { color: var(--err-ink); background: var(--err-dim); border-color: #f0c4c0; }
-  .q-text { font-size: 22px; font-weight: 700; line-height: 1.5; letter-spacing: -.01em; margin: 0 0 16px; }
+  .q-text { font-size: 22px; font-weight: 700; line-height: 1.5; letter-spacing: -.01em; margin: 0 0 16px; white-space: pre-wrap; word-break: break-word; }
+  .q-options { display: grid; gap: 5px; margin: 0 0 16px; font-size: 14px; line-height: 1.7; color: var(--ink-2); }
+  #answerText { white-space: pre-wrap; word-break: break-word; }
   .self-test {
     border-top: 1px dashed var(--line); padding-top: 18px;
     display: flex; flex-direction: column; gap: 9px;
@@ -340,8 +386,7 @@
   @media (max-width: 900px) {
     .study-layout { grid-template-columns: 1fr; }
     .study-card { order: 1; }
-    .q-nav { order: 2; position: static; }
-    .q-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+    .growth-panel { order: 2; position: static; max-height: none; }
   }
   @media (max-width: 600px) {
     header { padding: 10px 14px; gap: 8px; }
@@ -355,8 +400,9 @@
     .pack-picker { width: 100%; }
     .study-card { padding: 20px 16px 18px; border-radius: 18px; }
     .q-text { font-size: 19px; }
-    .q-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .stats-card { padding: 14px 14px; }
+    .growth-panel { padding: 14px; }
+    .review-list { max-height: 320px; }
     .mark-row { align-items: stretch; }
     .mark-label { width: 100%; }
     .mark-btn { flex: 1; justify-content: center; }
@@ -427,16 +473,50 @@
     </section>
 
     <div class="study-layout" id="studyLayout" hidden>
-      <aside class="card q-nav" aria-label="题目列表">
-        <div class="q-nav-head"><b>题目列表</b><span id="qNavMeta"></span></div>
-        <div class="q-grid" id="qGrid"></div>
-        <div class="q-nav-empty" id="qNavEmpty" hidden></div>
-        <div class="q-legend">
-          <span><i class="known"></i>已掌握</span>
-          <span><i class="fuzzy"></i>模糊</span>
-          <span><i class="unknown"></i>不会</span>
-          <span>右上角蓝点 = 待复习</span>
+      <aside class="card growth-panel" aria-label="学习成长与复盘">
+        <div class="growth-head">
+          <div>
+            <b>学习成长</b>
+            <p class="growth-sub">完成自测评分后自动记录</p>
+          </div>
+          <span class="growth-badge" id="growthPct">0%</span>
         </div>
+
+        <div class="growth-summary">
+          <div class="growth-metric">
+            <span class="gm-label">已练习题数</span>
+            <div class="gm-value"><b id="growthPracticed">0</b><span id="growthTotal">/ 0</span></div>
+          </div>
+          <div class="growth-metric">
+            <span class="gm-label">平均分数</span>
+            <div class="gm-value"><b id="growthAvg">—</b><span>/ 10</span></div>
+          </div>
+        </div>
+
+        <section class="growth-section" aria-label="分数变化趋势">
+          <div class="gs-head"><h3>分数变化</h3><span>按答题先后每 N 题一组</span></div>
+          <div class="trend-list" id="trendList"></div>
+        </section>
+
+        <section class="growth-section" aria-label="练习分布">
+          <div class="gs-head"><h3>练习分布</h3><span>全部题目</span></div>
+          <div class="pie-wrap">
+            <div class="pie-box" id="growthPie" role="img" aria-label="练习情况饼图"></div>
+            <div class="pie-legend" id="pieLegend"></div>
+          </div>
+        </section>
+
+        <section class="growth-section review-section" aria-label="复盘模块">
+          <div class="gs-head"><h3>复盘关键词</h3><span id="reviewCount">已练 0 题</span></div>
+          <div class="review-legend">
+            <span><i class="rl-dot low"></i>不了解 &lt;5</span>
+            <span><i class="rl-dot bridge"></i>过渡 5</span>
+            <span><i class="rl-dot mid"></i>了解但掌握不深 6-7</span>
+            <span><i class="rl-dot high"></i>深度掌握 8+</span>
+          </div>
+          <div class="review-list" id="reviewList"></div>
+          <p class="review-empty" id="reviewEmpty">还没有自测评分记录。写完回答提交评分后，这里会把每道题压缩成关键词并按掌握程度着色。</p>
+        </section>
       </aside>
 
       <section class="card study-card" id="studyCard" aria-live="polite">
@@ -447,6 +527,7 @@
           <span class="chip soft" id="qState">未学习</span>
         </div>
         <h2 class="q-text" id="qText">加载中…</h2>
+        <div class="q-options" id="qOptions" hidden></div>
 
         <div class="self-test" id="selfTest">
           <label for="userAnswer">先写下你的回答（可只写要点）</label>
@@ -523,14 +604,22 @@
   var elPackDesc = document.getElementById("packDesc");
   var elAccountText = document.getElementById("accountText");
   var elAccountDot = document.getElementById("accountDot");
-  var elGrid = document.getElementById("qGrid");
-  var elNavMeta = document.getElementById("qNavMeta");
-  var elNavEmpty = document.getElementById("qNavEmpty");
+  var elGrowthPct = document.getElementById("growthPct");
+  var elGrowthPracticed = document.getElementById("growthPracticed");
+  var elGrowthTotal = document.getElementById("growthTotal");
+  var elGrowthAvg = document.getElementById("growthAvg");
+  var elTrendList = document.getElementById("trendList");
+  var elGrowthPie = document.getElementById("growthPie");
+  var elPieLegend = document.getElementById("pieLegend");
+  var elReviewCount = document.getElementById("reviewCount");
+  var elReviewList = document.getElementById("reviewList");
+  var elReviewEmpty = document.getElementById("reviewEmpty");
   var elIndex = document.getElementById("qIndex");
   var elCategory = document.getElementById("qCategory");
   var elDifficulty = document.getElementById("qDifficulty");
   var elState = document.getElementById("qState");
   var elQText = document.getElementById("qText");
+  var elQOptions = document.getElementById("qOptions");
   var elAnswerArea = document.getElementById("answerArea");
   var elAnswerText = document.getElementById("answerText");
   var elKeyPoints = document.getElementById("keyPoints");
@@ -587,6 +676,78 @@
   function isDue(item) {
     return !!(item && item.next_review && Number(item.next_review) <= Date.now());
   }
+  function hasScore(item) {
+    if (!item || item.score === null || item.score === undefined || item.score === "") return false;
+    var n = Number(item.score);
+    return isFinite(n) && n > 0 && n <= 10;
+  }
+  function formatScore(n) {
+    var x = Number(n);
+    if (!isFinite(x)) return "—";
+    return Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : x.toFixed(1);
+  }
+  function scoreStyle(score) {
+    var n = Number(score);
+    if (n < 5) return { band: "low", label: "不了解",
+      bg: "linear-gradient(135deg,#fde8e6,#f9d2ce)", fg: "#9f1c14", bd: "#f0b3ad" };
+    if (n < 6) return { band: "bridge", label: "过渡（初步了解）",
+      bg: "linear-gradient(135deg,#fde8e6 0%,#fff3df 100%)", fg: "#8a5206", bd: "#e5c394" };
+    if (n < 8) return { band: "mid", label: "了解但掌握不深",
+      bg: "linear-gradient(135deg,#fff5e4,#fde9c4)", fg: "#8a5206", bd: "#f0d39f" };
+    return { band: "high", label: "深度掌握",
+      bg: "linear-gradient(135deg,#e8f8ee,#c7efd7)", fg: "#15803d", bd: "#bfe6cc" };
+  }
+  function keywordOf(q) {
+    var t = String((q && q.question) || "").trim();
+    var m = t.match(/^请讲讲「(.+?)」/);
+    if (m) return m[1];
+    t = t.replace(/^什么是/, "").replace(/[？?。.!！]+$/g, "").trim();
+    var limit = /[\u4e00-\u9fff]/.test(t) ? 12 : 24;
+    return t.length > limit ? t.slice(0, limit) + "…" : t;
+  }
+  function sparklineSvg(values) {
+    if (!values || !values.length) return "";
+    var w = 78, h = 26, pad = 4;
+    var pts = [];
+    for (var i = 0; i < values.length; i++) {
+      var x = values.length === 1 ? w / 2 : pad + i * (w - 2 * pad) / (values.length - 1);
+      var v = Math.max(0, Math.min(10, Number(values[i]) || 0));
+      var y = h - pad - (v / 10) * (h - 2 * pad);
+      pts.push({ x: x, y: y });
+    }
+    var poly = pts.map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" ");
+    var dots = pts.map(function (p, idx) {
+      return '<circle class="spark-dot" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) +
+        '" r="' + (idx === pts.length - 1 ? "2.2" : "1.4") + '"/>';
+    }).join("");
+    return '<svg class="spark" viewBox="0 0 ' + w + " " + h + '" aria-hidden="true">' +
+      '<line class="spark-base" x1="' + pad + '" y1="' + (h - pad) + '" x2="' + (w - pad) +
+      '" y2="' + (h - pad) + '"/><polyline class="spark-line" points="' + poly + '"/>' + dots + "</svg>";
+  }
+  function chunkAverages(scores, k) {
+    var out = [];
+    for (var i = 0; i + k <= scores.length; i += k) {
+      var sum = 0;
+      for (var j = 0; j < k; j++) sum += scores[i + j];
+      out.push(sum / k);
+    }
+    return out;
+  }
+  function mergeItem(a, b) {
+    if (!a) return b || {};
+    if (!b) return a || {};
+    var ta = Number(a.updated_at) || 0, tb = Number(b.updated_at) || 0;
+    var newer = tb > ta ? b : a, older = tb > ta ? a : b;
+    var out = Object.assign({}, older, newer);
+    if (!hasScore(newer) && hasScore(older)) {
+      out.score = older.score; out.score_at = older.score_at;
+    }
+    if (!newer.status && older.status) {
+      out.status = older.status; out.next_review = older.next_review;
+      out.review_count = older.review_count;
+    }
+    return out;
+  }
   function showError(msg) {
     elError.textContent = msg;
     elError.hidden = false;
@@ -642,7 +803,7 @@
     var st = item && item.status;
     switch (state.filter) {
       case "due": return isDue(item);
-      case "unseen": return !st;
+      case "unseen": return !st && !hasScore(item);
       case "known": return st === "known";
       case "fuzzy": return st === "fuzzy";
       case "unknown": return st === "unknown";
@@ -664,7 +825,7 @@
     for (var i = 0; i < qs.length; i++) {
       var it = state.items[qs[i].id];
       if (it && it.status) counts[it.status]++;
-      else counts.unseen++;
+      else if (!hasScore(it)) counts.unseen++;
       if (isDue(it)) counts.due++;
     }
     document.getElementById("statTotal").textContent = qs.length;
@@ -678,7 +839,11 @@
     document.getElementById("countFuzzy").textContent = counts.fuzzy;
     document.getElementById("countUnknown").textContent = counts.unknown;
     document.getElementById("countKnown").textContent = counts.known;
-    var learned = qs.length - counts.unseen;
+    var learned = 0;
+    for (var j = 0; j < qs.length; j++) {
+      var item = state.items[qs[j].id];
+      if (item && (item.status || hasScore(item))) learned++;
+    }
     var pct = qs.length ? Math.round(learned / qs.length * 100) : 0;
     elProgressFill.style.width = pct + "%";
     elProgressBar.setAttribute("aria-valuenow", String(pct));
@@ -686,33 +851,142 @@
       (counts.due ? " · 今日待复习 " + counts.due + " 题" : "");
   }
 
-  function renderGrid() {
-    var filtered = filteredIndices();
+  function practiceItems() {
+    var qs = packQuestions(), out = [];
+    for (var i = 0; i < qs.length; i++) {
+      var it = state.items[qs[i].id];
+      if (hasScore(it)) {
+        out.push({ q: qs[i], idx: i, score: Number(it.score),
+                   at: Number(it.score_at || it.updated_at || 0), order: i });
+      }
+    }
+    return out;
+  }
+
+  function renderGrowth() {
     var qs = packQuestions();
-    if (!filtered.length) {
-      elGrid.innerHTML = "";
-      elNavEmpty.hidden = false;
-      elNavEmpty.textContent = "当前筛选下没有题目，切换到「全部」或调整掌握程度。";
-      elNavMeta.textContent = "0 题";
+    var practiced = practiceItems();
+    var total = qs.length;
+    var count = practiced.length;
+    var pct = total ? Math.round(count / total * 100) : 0;
+    elGrowthPct.textContent = pct + "%";
+    elGrowthPracticed.textContent = String(count);
+    elGrowthTotal.textContent = "/ " + total;
+    var avg = 0, sum = 0;
+    for (var i = 0; i < practiced.length; i++) sum += practiced[i].score;
+    avg = count ? sum / count : 0;
+    elGrowthAvg.textContent = count ? avg.toFixed(1) : "—";
+
+    // 按答题先后排序（分数变化趋势）
+    var seq = practiced.slice().sort(function (a, b) {
+      return (a.at - b.at) || (a.order - b.order);
+    });
+    var scores = seq.map(function (p) { return p.score; });
+    var trendHtml = "";
+    [3, 6, 10].forEach(function (k) {
+      var groups = chunkAverages(scores, k);
+      var label = "每 " + k + " 题";
+      if (!groups.length) {
+        var remain = k - scores.length;
+        trendHtml += '<div class="trend-row"><div class="trend-main"><div class="trend-top">' +
+          '<span class="trend-label">' + label + '</span><span class="trend-val">—</span></div>' +
+          '<div class="trend-sub">还差 ' + remain + ' 题形成第 1 组</div></div></div>';
+        return;
+      }
+      var last = groups[groups.length - 1];
+      var prev = groups.length > 1 ? groups[groups.length - 2] : null;
+      var deltaClass = "flat", deltaText = "首组";
+      if (prev !== null) {
+        var d = last - prev;
+        if (d > 0.05) { deltaClass = "up"; deltaText = "+" + d.toFixed(1); }
+        else if (d < -0.05) { deltaClass = "down"; deltaText = d.toFixed(1); }
+        else { deltaClass = "flat"; deltaText = "持平"; }
+      }
+      var recent = groups.slice(-8);
+      var sub = "共 " + groups.length + " 组" + (prev !== null ? " · 较上一组" : " · 首组均分");
+      trendHtml += '<div class="trend-row" title="' + label + '一组，最新一组均分 ' +
+        last.toFixed(1) + (prev !== null ? "，较上一组 " + deltaText : "") + '">' +
+        '<div class="trend-main"><div class="trend-top">' +
+        '<span class="trend-label">' + label + '</span>' +
+        '<span class="trend-val">' + last.toFixed(1) + '</span>' +
+        '<span class="trend-delta ' + deltaClass + '">' + deltaText + '</span>' +
+        '</div><div class="trend-sub">' + sub + '</div></div>' +
+        sparklineSvg(recent) + '</div>';
+    });
+    elTrendList.innerHTML = trendHtml;
+
+    // 练习分布饼图
+    var bands = { high: 0, mid: 0, bridge: 0, low: 0 };
+    for (var k = 0; k < practiced.length; k++) {
+      var sc = practiced[k].score;
+      if (sc >= 8) bands.high++;
+      else if (sc >= 6) bands.mid++;
+      else if (sc >= 5) bands.bridge++;
+      else bands.low++;
+    }
+    var unpracticed = total - count;
+    var segs = [
+      { label: "深度掌握 8+", count: bands.high, color: "#16a34a" },
+      { label: "了解但掌握不深 6-7", count: bands.mid, color: "#d99a00" },
+      { label: "过渡 5", count: bands.bridge, color: "url(#pieBridge)" },
+      { label: "不了解 <5", count: bands.low, color: "#dc2626" },
+      { label: "未练习", count: unpracticed, color: "#d8deea" }
+    ];
+    var r = 42, C = 2 * Math.PI * r, acc = 0;
+    var svg = '<svg class="pie-svg" viewBox="0 0 100 100" aria-hidden="true">' +
+      '<defs><linearGradient id="pieBridge" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#dc2626"/><stop offset="1" stop-color="#d99a00"/>' +
+      '</linearGradient></defs>' +
+      '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="#edf1f7" stroke-width="12"/>';
+    for (var si = 0; si < segs.length; si++) {
+      var sg = segs[si];
+      if (!sg.count || !total) continue;
+      var len = sg.count / total * C;
+      svg += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + sg.color +
+        '" stroke-width="12" stroke-dasharray="' + len.toFixed(2) + " " + (C - len).toFixed(2) +
+        '" stroke-dashoffset="' + (-acc).toFixed(2) + '" transform="rotate(-90 50 50)"/>';
+      acc += len;
+    }
+    svg += '<text x="50" y="46" text-anchor="middle" class="pie-num">' + count +
+      '</text><text x="50" y="61" text-anchor="middle" class="pie-sub">已练 / ' + total +
+      ' 题</text></svg>';
+    elGrowthPie.innerHTML = svg;
+    elGrowthPie.setAttribute("aria-label",
+      "练习情况：已练 " + count + " / " + total + " 题，深度掌握 " + bands.high +
+      "，了解但掌握不深 " + bands.mid + "，过渡 " + bands.bridge + "，不了解 " + bands.low);
+    var legendHtml = "";
+    segs.forEach(function (sg) {
+      if (sg.label === "未练习" || sg.count > 0) {
+        legendHtml += '<span class="pie-item"><i style="background:' + sg.color + '"></i>' +
+          esc(sg.label) + '<b>' + sg.count + '</b></span>';
+      }
+    });
+    elPieLegend.innerHTML = legendHtml;
+
+    // 复盘关键词
+    elReviewCount.textContent = "已练 " + count + " 题";
+    if (!count) {
+      elReviewList.innerHTML = "";
+      elReviewEmpty.hidden = false;
       return;
     }
-    elNavEmpty.hidden = true;
-    elNavMeta.textContent = filtered.length + " / " + qs.length + " 题";
-    var html = "";
-    for (var k = 0; k < filtered.length; k++) {
-      var idx = filtered[k];
-      var q = qs[idx];
-      var it = state.items[q.id] || {};
-      var cls = "q-cell";
-      if (it.status) cls += " " + it.status;
-      if (isDue(it)) cls += " due";
-      if (idx === state.current) cls += " current";
-      html += '<button type="button" class="' + cls + '" data-idx="' + idx + '" ' +
-        'aria-label="第 ' + (idx + 1) + ' 题' +
-        (it.status ? "，" + STATUS_LABEL[it.status] : "，未学习") + '">' +
-        (idx + 1) + '</button>';
+    elReviewEmpty.hidden = true;
+    var review = practiced.slice().sort(function (a, b) {
+      return (a.score - b.score) || (b.at - a.at) || (a.order - b.order);
+    });
+    var revHtml = "";
+    for (var ri = 0; ri < review.length; ri++) {
+      var p = review[ri];
+      var st = scoreStyle(p.score);
+      var kw = keywordOf(p.q);
+      var tip = formatScore(p.score) + " 分 · " + st.label + " · " + (p.q.question || "");
+      revHtml += '<button type="button" class="review-chip' +
+        (p.idx === state.current ? " current" : "") + '" data-idx="' + p.idx +
+        '" style="background:' + st.bg + ';color:' + st.fg + ';border-color:' + st.bd +
+        '" title="' + esc(tip) + '" aria-label="' + esc(kw + "，" + formatScore(p.score) + " 分，" + st.label) +
+        '">' + esc(kw) + '<span class="rc-score">' + esc(formatScore(p.score)) + "</span></button>";
     }
-    elGrid.innerHTML = html;
+    elReviewList.innerHTML = revHtml;
   }
 
   function renderCard() {
@@ -749,9 +1023,26 @@
     elCategory.hidden = !q.category;
     elDifficulty.textContent = q.difficulty || "";
     elDifficulty.hidden = !q.difficulty;
-    elState.textContent = STATUS_LABEL[item.status] || "未学习";
-    elState.className = "chip " + (item.status || "soft");
+    if (item.status) {
+      elState.textContent = STATUS_LABEL[item.status];
+      elState.className = "chip " + item.status;
+    } else if (hasScore(item)) {
+      elState.textContent = "已练 " + formatScore(item.score) + " 分";
+      elState.className = "chip soft";
+    } else {
+      elState.textContent = "未学习";
+      elState.className = "chip soft";
+    }
     elQText.textContent = q.question || "";
+    if (q.options && q.options.length) {
+      var optsHtml = "";
+      for (var oi = 0; oi < q.options.length; oi++) optsHtml += "<div>" + esc(q.options[oi]) + "</div>";
+      elQOptions.innerHTML = optsHtml;
+      elQOptions.hidden = false;
+    } else {
+      elQOptions.innerHTML = "";
+      elQOptions.hidden = true;
+    }
     elAnswerText.textContent = q.answer || "";
     renderList(elKeyPoints, q.key_points);
     renderList(elPitfalls, q.pitfalls);
@@ -761,7 +1052,9 @@
     var srcBits = [];
     if (q.source) srcBits.push("来源：" + q.source);
     if (q.license) srcBits.push(q.license);
-    if (q.origin === "ai-draft") srcBits.push("参考答案由 AI 起草，开发侧初审");
+    if (q.origin === "ai-draft") srcBits.push(q.review_method === "dual-score-agent"
+      ? "参考答案由 AI 起草，经双评分复核通过（两次均 ≥9 分）"
+      : "参考答案由 AI 起草，开发侧初审");
     else if (q.origin === "open-source") srcBits.push("参考答案来自开源题库");
     if (q.reviewed_at) srcBits.push("审校于 " + q.reviewed_at);
     elSourceNote.textContent = srcBits.join(" · ");
@@ -843,7 +1136,15 @@
       elScoreBadge.className = "score-badge " + (n >= 8 ? "high" : (n >= 6 ? "mid" : "low"));
       elScoreResult.hidden = false;
       state.revealed = true;
-      renderCard();
+      var now = Date.now();
+      var prev = state.items[qid] || {};
+      state.items[qid] = Object.assign({}, prev, {
+        score: Math.max(1, Math.min(10, Math.round(n))),
+        score_at: now,
+        updated_at: now
+      });
+      saveProgress();
+      renderAll();
       finish();
     }).catch(function (e) {
       if (seq !== scoreSeq) return;
@@ -856,7 +1157,7 @@
   function renderAll() {
     if (!state.pack) return;
     renderStats();
-    renderGrid();
+    renderGrowth();
     renderCard();
   }
 
@@ -873,12 +1174,12 @@
     if (!q || !STATUS_LABEL[status]) return;
     var prev = state.items[q.id] || {};
     var now = Date.now();
-    state.items[q.id] = {
+    state.items[q.id] = Object.assign({}, prev, {
       status: status,
       updated_at: now,
       next_review: now + INTERVALS[status] * 86400000,
       review_count: (Number(prev.review_count) || 0) + 1
-    };
+    });
     saveProgress();
     renderAll();
     // 标记后自动进入下一题（只在当前筛选里还有下一题时）
@@ -923,6 +1224,15 @@
           elAccountDot.className = "dot guest";
         }
         var local = readLocal(state.pack.pack_id);
+        // 兼容旧 id 的本机进度：ai-app-basic-30 的 30 题已合并进 ai-app-verified
+        if (state.pack.pack_id === "ai-app-verified") {
+          var legacy = readLocal("ai-app-basic-30");
+          if (legacy.items) {
+            Object.keys(legacy.items).forEach(function (k) {
+              local.items[k] = mergeItem(legacy.items[k], local.items[k]);
+            });
+          }
+        }
         // 合并本机与账号进度：按 updated_at 取较新的
         var merged = {};
         var serverItems = p.items || {};
@@ -930,10 +1240,7 @@
         Object.keys(serverItems).forEach(function (k) { keys[k] = 1; });
         Object.keys(local.items || {}).forEach(function (k) { keys[k] = 1; });
         Object.keys(keys).forEach(function (k) {
-          var a = serverItems[k], b = (local.items || {})[k];
-          if (!a) { merged[k] = b; return; }
-          if (!b) { merged[k] = a; return; }
-          merged[k] = (Number(b.updated_at) || 0) > (Number(a.updated_at) || 0) ? b : a;
+          merged[k] = mergeItem(serverItems[k], (local.items || {})[k]);
         });
         state.items = merged;
         state.lastId = p.last_id || local.last_id || "";
@@ -975,10 +1282,23 @@
     state.revealed = false;
     renderAll();
   });
-  elGrid.addEventListener("click", function (e) {
-    var btn = e.target.closest ? e.target.closest(".q-cell") : null;
+  elReviewList.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".review-chip") : null;
     if (!btn) return;
-    selectQuestion(Number(btn.getAttribute("data-idx")), false);
+    var idx = Number(btn.getAttribute("data-idx"));
+    if (!isFinite(idx)) return;
+    if (state.filter !== "all") {
+      state.filter = "all";
+      var chips = document.querySelectorAll(".filter-chip");
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].classList.toggle("active", chips[i].getAttribute("data-filter") === "all");
+      }
+    }
+    selectQuestion(idx, false);
+    var card = document.getElementById("studyCard");
+    if (card && window.innerWidth <= 900 && card.scrollIntoView) {
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   });
   elRevealBtn.addEventListener("click", function () {
     state.revealed = true;

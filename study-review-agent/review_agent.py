@@ -11,8 +11,10 @@
 `trusted: true` 或 `origin == "open-source"`（且已有 answer）的题目直接视为通过，
 不调用模型（用于从开源题库直接搬来的答案；可用 --review-trusted 强制复核）。
 
+模型：非语音文本 LLM 使用 DeepSeek（密钥读仓库根目录 .env 的 DEEPSEEK_API_KEY）。
+
 用法：
-    MIMO_API_KEY=... cloud/.venv/Scripts/python.exe study-review-agent/review_agent.py \
+    cloud/.venv/Scripts/python.exe study-review-agent/review_agent.py \
         --input study-review-agent/inbox/batch.json \
         --output study-review-agent/outbox/batch.reviewed.json \
         --concurrency 4 --max-rounds 2
@@ -31,14 +33,18 @@ import threading
 import time
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "cloud"))
 try:
-    from openai import OpenAI
+    from llm_compat import AnthropicCompatClient as OpenAI
 except Exception as exc:  # pragma: no cover
-    raise SystemExit("需要 openai 包（用 cloud/.venv 运行）：" + str(exc))
+    raise SystemExit("需要 requests 包（用 cloud/.venv 运行）：" + str(exc))
 
-BASE_URL = os.environ.get("MIMO_BASE_URL", "https://api.xiaomimimo.com/v1")
-MODEL = os.environ.get("LLM_MODEL", "mimo-v2.6-flash")
-THINKING_DISABLED = {"thinking": {"type": "disabled"}}
+from model_config import text_config  # noqa: E402
+
+_TEXT_CFG = text_config()
+BASE_URL = _TEXT_CFG["base_url"]
+MODEL = _TEXT_CFG["model"]
 PASS_SCORE = 9
 SCORER_TEMPERATURES = (0.1, 0.4)
 WRITER_TEMPERATURE = 0.45
@@ -74,10 +80,12 @@ _JSON_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.S)
 
 def _client():
     if not hasattr(_THREAD, "client"):
-        key = os.environ.get("MIMO_API_KEY", "").strip()
+        cfg = text_config()
+        key = cfg["api_key"]
         if not key:
-            raise RuntimeError("缺少 MIMO_API_KEY 环境变量")
-        _THREAD.client = OpenAI(api_key=key, base_url=BASE_URL, timeout=120.0, max_retries=2)
+            raise RuntimeError("缺少 DEEPSEEK_API_KEY 环境变量（请在仓库根目录 .env 填写）")
+        _THREAD.client = OpenAI(api_key=key, base_url=cfg["base_url"],
+                                timeout=120.0, max_retries=2)
     return _THREAD.client
 
 
@@ -132,7 +140,6 @@ def _call_json(system, user, temperature, max_tokens, label, attempts=3):
                           {"role": "user", "content": user}],
                 temperature=temperature,
                 max_tokens=max_tokens,
-                extra_body=THINKING_DISABLED,
             )
             text = resp.choices[0].message.content or ""
             data = _extract_json(text)
@@ -195,6 +202,9 @@ def _item_context(item, include_reference=True):
         bits.append(f"分类：{item['category']}")
     if item.get("difficulty"):
         bits.append(f"难度：{item['difficulty']}")
+    opts = item.get("options") or []
+    if opts:
+        bits.append("选项：\n" + "\n".join(str(o) for o in opts))
     if include_reference and item.get("answer"):
         bits.append("参考答案（供参考，不必逐字一致）：\n" + str(item["answer"]))
     points = item.get("key_points") or []
@@ -251,7 +261,7 @@ def score_call(item, answer, temperature, slot):
     return {"score": None, "reason": "", "error": error or "评分调用失败"}
 
 
-def review_item(item, *, max_rounds=2, review_trusted=False, log=None):
+def review_item(item, *, max_rounds=2, review_trusted=False, score_only=False, log=None):
     """复核单道题；返回带有 `review` 字段的 item 副本。"""
     out = dict(item)
     out_id = str(item.get("id", ""))
@@ -327,6 +337,14 @@ def review_item(item, *, max_rounds=2, review_trusted=False, log=None):
                 failure_reasons.append("评分失败：" + s["error"])
         if not failure_reasons:
             failure_reasons = ["两个评分未同时达到 9 分，请进一步完善答案"]
+        if score_only:
+            status = "failed"
+            error_note = "检验未通过：" + "；".join(failure_reasons)
+            out["reviewed"] = False
+            out["review_status"] = "failed"
+            if log:
+                log(f"{out_id} failed(score-only) scores={[s.get('score') for s in scores]}")
+            break
         if round_no >= max_rounds:
             error_note = "达到最大轮数仍未通过：" + "；".join(failure_reasons)
             out["reviewed"] = False
@@ -386,7 +404,7 @@ def load_batch(path):
 
 
 def process_batch(input_path, output_path, *, concurrency=4, max_rounds=2,
-                  review_trusted=False, limit=0):
+                  review_trusted=False, score_only=False, limit=0):
     batch = load_batch(input_path)
     items = batch.get("items") or []
     if limit and limit > 0:
@@ -406,7 +424,8 @@ def process_batch(input_path, output_path, *, concurrency=4, max_rounds=2,
     def task(index, item):
         try:
             return index, review_item(item, max_rounds=max_rounds,
-                                      review_trusted=review_trusted, log=log)
+                                      review_trusted=review_trusted,
+                                      score_only=score_only, log=log)
         except Exception as error:  # noqa: BLE001
             bad = dict(item)
             bad["reviewed"] = False
@@ -461,6 +480,8 @@ def main():
                         help="最多评几轮（默认 2 = 初稿 + 重答一次）")
     parser.add_argument("--review-trusted", action="store_true",
                         help="对 trusted/open-source 答案也强制跑评分复核")
+    parser.add_argument("--score-only", action="store_true",
+                        help="只做双评分检验（不重写答案）；未通过标 failed 留待复盘")
     parser.add_argument("--limit", type=int, default=0, help="只处理前 N 题（调试用）")
     args = parser.parse_args()
 
@@ -476,14 +497,16 @@ def main():
             print(f"=== {path.name} -> {out_path.name} ===", flush=True)
             out = process_batch(path, out_path, concurrency=args.concurrency,
                                 max_rounds=args.max_rounds,
-                                review_trusted=args.review_trusted, limit=args.limit)
+                                review_trusted=args.review_trusted,
+                                score_only=args.score_only, limit=args.limit)
             print("summary:", json.dumps(out["summary"], ensure_ascii=False), flush=True)
     else:
         out_path = args.output or str(Path(__file__).resolve().parent / "outbox" /
                                       f"{src.stem}.reviewed.json")
         out = process_batch(src, out_path, concurrency=args.concurrency,
                             max_rounds=args.max_rounds,
-                            review_trusted=args.review_trusted, limit=args.limit)
+                            review_trusted=args.review_trusted,
+                            score_only=args.score_only, limit=args.limit)
         print("summary:", json.dumps(out["summary"], ensure_ascii=False), flush=True)
 
 

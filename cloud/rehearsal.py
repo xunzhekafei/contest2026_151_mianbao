@@ -4,9 +4,7 @@
 用途：上板之前先在 PC 上把端云链路（ASR → LLM → TTS）完整走一遍，
 把"报告轮空返回""参考块泄漏""TTS 体积越界""原样重问上一题"这类问题在电脑上抓出来。
 
-跑法（**需要 MIMO_API_KEY，会真打 LLM / ASR / TTS，要花钱**）：
-
-    export MIMO_API_KEY="$(sed -n '42p' ~/test-project/README.md | tr -d '\\r\\n')"
+跑法（**需要仓库根目录 .env 里的 DEEPSEEK_API_KEY（文本）和 MIMO_API_KEY（语音），会真打 LLM / ASR / TTS，要花钱**）：
     cd cloud && python3 app.py &          # 另开一个终端，或后台起
     python3 cloud/rehearsal.py
 
@@ -347,7 +345,7 @@ def main() -> int:
         audio = synthesize_answer(base_url, answer)
         if not audio:
             fail(f"第 {number} 轮：候选人语音合成失败（TTS 返回空）"
-                 f" —— 优先检查 MIMO_API_KEY 是否还在进程内存里")
+                 f" —— 优先检查 .env / 进程里的 DEEPSEEK_API_KEY、MIMO_API_KEY 是否已加载")
             break
 
         result = run_round(base_url, session_id, args.role, audio, args.pressure)

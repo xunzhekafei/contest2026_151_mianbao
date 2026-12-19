@@ -39,3 +39,16 @@ cloud/data/
 # 答辩材料（PPT、话术、口播稿）—— 2026-11-04 用户决定移出仓库，
 # 放在 D:\面包包\demo（由 tools/build_ppt.py 生成 PPTX）。
 /demo/
+
+# 本机模型密钥（根目录 .env，用户填写，不入库）
+.env
+
+# 学习题单复核 Agent 的批量输入/输出与失败队列（可由脚本重新生成，不入库；
+# 保留 .gitkeep 与已入库的小样本 trial-8-roles-2each*）
+study-review-agent/inbox/*.json
+study-review-agent/outbox/*.json
+study-review-agent/failed-review-queue.json
+study-review-agent/failed-review-queue.md
+
+# 临时前端重构清单（内部开发笔记，不属于交付文档）
+documents/frontend-refactor-checklist.md

@@ -33,6 +33,7 @@ from unittest import mock
 
 # app.py 在导入期就要 key，所以这两行必须在 `import app` 之前。
 os.environ["MIMO_API_KEY"] = "dummy-key-for-tests-never-used"
+os.environ["DEEPSEEK_API_KEY"] = "dummy-key-for-tests-never-used"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -788,7 +789,7 @@ class TestAccountBind(RouteTestCase):
 class TestStudyRoutes(RouteTestCase):
     """固定题目学习：题单接口 + 账号进度存储（2026-12-17）。"""
 
-    PACK = "ai-app-basic-30"
+    PACK = "ai-app-verified"
 
     def _bind(self, nickname="学习者"):
         token = self.client.post("/api/bind/start").get_json()["token"]
@@ -807,16 +808,17 @@ class TestStudyRoutes(RouteTestCase):
         ids = [p["pack_id"] for p in packs]
         self.assertIn(self.PACK, ids)
         summary = next(p for p in packs if p["pack_id"] == self.PACK)
-        self.assertEqual(summary["count"], 30)
+        self.assertGreaterEqual(summary["count"], 30)
         self.assertNotIn("questions", summary, "列表接口不该把答案正文全吐出来")
         detail = self.client.get("/api/study/packs/" + self.PACK).get_json()["pack"]
-        self.assertEqual(len(detail["questions"]), 30)
+        self.assertEqual(len(detail["questions"]), summary["count"])
+        self.assertGreaterEqual(len(detail["questions"]), 30)
         for q in detail["questions"]:
             self.assertTrue(q.get("question"))
             self.assertTrue(q.get("answer"))
             self.assertGreaterEqual(len(q.get("key_points") or []), 2)
             self.assertTrue(q.get("reviewed"))
-        self.assertEqual(len({q["id"] for q in detail["questions"]}), 30)
+        self.assertEqual(len({q["id"] for q in detail["questions"]}), len(detail["questions"]))
 
     def test_bad_pack_id_is_404(self):
         self.assertEqual(self.client.get("/api/study/packs/nope").status_code, 404)
@@ -834,6 +836,7 @@ class TestStudyRoutes(RouteTestCase):
         items = {
             "ai-app-001": {"status": "known", "updated_at": now,
                            "next_review": now + 7 * 86400000, "review_count": 1},
+            "ai-app-003": {"score": 7, "score_at": now, "updated_at": now},
             "no-such-question": {"status": "known"},
             "ai-app-002": {"status": "bad-status"},
         }
@@ -843,9 +846,10 @@ class TestStudyRoutes(RouteTestCase):
         got = self.client.get("/api/study/progress?pack_id=" + self.PACK).get_json()
         self.assertEqual(got["user"]["id"], user["id"])
         self.assertEqual(got["last_id"], "ai-app-001")
-        self.assertEqual(set(got["items"].keys()), {"ai-app-001"})
+        self.assertEqual(set(got["items"].keys()), {"ai-app-001", "ai-app-003"})
         self.assertEqual(got["items"]["ai-app-001"]["status"], "known")
         self.assertEqual(got["items"]["ai-app-001"]["review_count"], 1)
+        self.assertEqual(got["items"]["ai-app-003"]["score"], 7)
 
     def test_progress_for_missing_pack_is_404(self):
         self._bind()

@@ -6,7 +6,7 @@
 
 跑法：
 
-    export MIMO_API_KEY="$(sed -n '42p' ~/test-project/README.md | tr -d '\\r\\n')"
+    # 先在仓库根目录 .env 填好 DEEPSEEK_API_KEY（文本 LLM 走 DeepSeek）
 
     python3 cloud/ab_next_question.py --dry-run        # 只打印参考块，不打 LLM
     python3 cloud/ab_next_question.py --n 30           # 完整对照（约 150 次调用）

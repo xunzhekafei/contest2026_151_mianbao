@@ -9,6 +9,7 @@ import unittest
 
 # app.py 在导入期就要 key（同 test_routes.py 的处理），必须在 import app 之前。
 os.environ["MIMO_API_KEY"] = "dummy-key-for-tests-never-used"
+os.environ["DEEPSEEK_API_KEY"] = "dummy-key-for-tests-never-used"
 
 import llm_service                     # noqa: E402
 import app as cloud_app                # noqa: E402

@@ -10,6 +10,7 @@ from unittest import mock
 
 # app.py 在导入期就要 key（同 test_routes.py 的处理）
 os.environ.setdefault("MIMO_API_KEY", "dummy-key-for-tests-never-used")
+os.environ.setdefault("DEEPSEEK_API_KEY", "dummy-key-for-tests-never-used")
 
 from live_stream import SentenceAccumulator
 

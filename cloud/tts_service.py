@@ -10,10 +10,13 @@ from openai import OpenAI
 
 logger = logging.getLogger(__name__)
 
-# xiaomi mimo API 配置
-MIMO_API_KEY = os.environ.get("MIMO_API_KEY", "")
-MIMO_BASE_URL = "https://api.xiaomimimo.com/v1"
-TTS_MODEL = "mimo-v2.5-tts"
+# 语音合成仍使用小米 MIMO；密钥从仓库根目录 .env / 环境变量读取
+from model_config import voice_config
+
+_VOICE = voice_config()
+MIMO_API_KEY = _VOICE["api_key"]
+MIMO_BASE_URL = _VOICE["base_url"]
+TTS_MODEL = _VOICE["tts_model"]
 
 # 预置音色配置（面试官使用专业、友好的女声）
 DEFAULT_VOICE = "冰糖"  # 中文女性音色，适合面试官场景

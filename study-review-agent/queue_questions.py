@@ -7,7 +7,8 @@
     python study-review-agent/queue_questions.py --role "智能体开发" --count 20 --shuffle --seed 7 ...
     python study-review-agent/queue_questions.py --list-roles
 
-默认跳过 `study/packs/*.json` 里已经有的题（去重按题干压标点后比较）。
+默认跳过 `study/packs/*.json` 里已经有的题，以及 `study-review-agent/inbox/*.json`
+里之前批次出过的题（去重按题干压标点后比较；`--include-existing` 可两者都不跳过）。
 如果某些题已经从开源仓库找到了答案，可以用 `--answers-json` 带进来：
 JSON 可以是 {题干: 答案} 或 [{question, answer, source, license, key_points?}, ...]，
 匹配上的题会自动填入 answer / origin=open-source / trusted=true（复核 Agent 会直接采用）。
@@ -72,6 +73,26 @@ def existing_questions():
     return seen
 
 
+def prior_batch_questions():
+    """inbox 里历史批次出过的题（含未通过的），避免下一轮重复取到。"""
+    seen = set()
+    inbox_dir = Path(__file__).resolve().parent / "inbox"
+    if not inbox_dir.is_dir():
+        return seen
+    for path in sorted(inbox_dir.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        items = data.get("items") if isinstance(data, dict) else data
+        if not isinstance(items, list):
+            continue
+        for item in items:
+            if isinstance(item, dict) and item.get("question"):
+                seen.add(norm(item["question"]))
+    return seen
+
+
 def load_answers(path):
     if not path:
         return {}
@@ -121,7 +142,7 @@ def main():
     parser.add_argument("--shuffle", action="store_true", help="按 seed 打乱顺序")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--include-existing", action="store_true",
-                        help="不跳过 study/packs 里已有的题")
+                        help="不跳过 study/packs 里已有的题和 inbox 历史批次的题")
     parser.add_argument("--answers-json", default="",
                         help="开源答案 JSON（{题干: 答案} 或对象数组），匹配上的题直接带答案")
     args = parser.parse_args()
@@ -135,7 +156,7 @@ def main():
         raise SystemExit("需要 --role 或 --all-roles")
 
     records = load_records()
-    exclude = set() if args.include_existing else existing_questions()
+    exclude = set() if args.include_existing else (existing_questions() | prior_batch_questions())
     answers = load_answers(args.answers_json)
 
     if args.all_roles:

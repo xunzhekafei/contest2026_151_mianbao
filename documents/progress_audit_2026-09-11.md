@@ -4779,3 +4779,137 @@ MD 导出含笔记节、PDF 200 且 `%PDF` 头正常。
 2. 通过题合并进 `study/packs/` 并在 `/study` 展示。
 3. 开源答案（MIT/Apache/CC0）用 `--answers-json` 接入并标 trusted；网络允许时再做批量抽取。
 4. 其它待办：F26 占位测试场清理（暂缓）；新镜像上板验 K3 8 岗位。
+
+### 11.98 学习题单第一轮：8 岗位各 10 题 + 开源答案导入 + 失败题队列（2026-12-18）
+
+**复核 Agent 第二轮（8 岗位 × 3 题，concurrency 8）**
+* `inbox/all-roles-3each.json` → `outbox/all-roles-3each.reviewed.json`：**18/24 通过**、6 失败，
+  未触发 429。通过题用新增的 `tools/merge_reviewed_to_packs.py` 按岗位并入 `*-verified` 题单。
+* 该脚本只取 `review.passed` 的题，按题干去重，写 `review_method=dual-score-agent`；
+  `queue_questions.py` 现在默认同时跳过 `study/packs` 与 `inbox/` 历史批次，避免重复取题。
+
+**题目来源仓库答案核查**
+* 浅克隆 10 个来源仓库（全部 MIT）后统计：AI 应用开发 740/748、智能体开发 315/315、
+  前端 665/6160、后端 180/492、算法 176/253 有现成答案；3 个英文数据岗（HF
+  `InterviewForge_GenDS`，1647 题）原始数据只有题/关键词、无答案。
+  `haizlin/fe-interview` 的 5469 题答案只在 GitHub issue 评论区，仓库内没有。
+* 新增 `tools/import_source_answers.py`：按来源抽取并清洗答案（`origin=open-source`、
+  `license=MIT`、`review_method=open-source-import`、`reviewed=true`），不调用模型；
+  AI 应用开发 +5、智能体开发 +6、前端 +6、后端 +6、算法 +6（人工清单 `CURATED`，避免
+  自动挑到残缺表格/纯链接答案）。
+* 题单标题统一为「岗位 · 岗位精选题」，`study/README.md` 更新。
+
+**无答案岗位模型补题**
+* 给 ML/DS/DA 补齐每岗位 10 题，concurrency 8、max-rounds 2，共跑 30 题（含失败后的补位）：
+  fill19（11 通过/8 失败，其中 3 个 writer 输出格式错误）、fill2（6/2）、fill3（1/1）、
+  fill4（1/0）；合计通过 19 题。
+* 最终 8 个 `*-verified` 题单均为 **10 题**（共 80；29 开源导入 + 51 双评分复核），
+  加 `ai-app-basic-30` 共 9 个学习包。`test_study_pack.py`（6 测）+ `test_routes.py`（65 测）通过；
+  Flask 在 127.0.0.1:5000 运行，`/api/study/packs` 返回 9 包。
+
+**失败题标记（待统一复评）**
+* 新增 `tools/collect_failed_reviews.py`：扫描 `outbox/*.reviewed.json`，汇总未通过题到
+  `study-review-agent/failed-review-queue.json` + `.md`（已通过会自动移出），共 **19 题**：
+  数据科学家 8、数据分析师 4、机器学习工程师 3、其余各 1（附最后分数与理由）。
+* 未提交 git（本轮所有改动待用户确认后提交）。
+
+### 11.99 5 个有开源答案岗位扩到每岗位 100 题（2026-12-18）
+
+* 目标：先把有答案的 5 个岗位（AI 应用开发 / 智能体开发 / 前端 / 后端 / 算法）各补到 **100 题**；
+  数据岗维持 10 题暂不扩。
+* `tools/import_source_answers.py` 新增：
+  - `extract_bat`：解析 BAT_interviews（Python/前端/机器学习）；机器学习选择题解析 `options`，
+    答案写成「答案：X。解析：…」；
+  - `extract_justcode`：解析 Just-Code 的 `BAT/Algorithm.md` 等题解段落，保留代码缩进/换行；
+  - `--auto --target N`：按质量分排序自动补齐，算法岗混合 Just-Code + 文本型 BAT 选择题
+    （过滤 26 道依赖图片的 BAT 题），前端过滤掉 haizlin（答案在 issue 评论区，不在仓库）。
+* 修复 `clean_md` 对前端/后端答案误删 HTML 标签（如 `<p>`）的问题（`strip_html=False`）；
+  `clean_code_answer` 不再误删代码里的尖括号。
+* 结果（每岗位 100 题）：AI 应用 95 开源 + 5 复核、智能体 96 + 4、前端 96 + 4、后端 96 + 4、
+  算法 96 + 4（Just-Code 49 / BAT 41 / FAQ 6）；题单共 5×100=500 题，全部通过结构校验与
+  去重检查（跨包无重复 id）。
+* `cloud/static/study.html`：题面/答案 `white-space: pre-wrap` 以展示代码答案；新增 `q-options`
+  渲染 BAT 选择题选项。
+* 测试：`test_study_pack.py`（6 项，放宽 `*-verified` 至少 10 题）+ `test_routes.py`（65 项）通过。
+* 本轮改动未提交 git。
+
+### 11.100 现有 479 道开源答案补做复核 Agent 检验（2026-12-19）
+
+* 发现：上一轮 `origin=open-source` 按设计 `trusted` 跳过模型复核（未先经用户确认），用户要求补验。
+* 复核 Agent 增加 `--score-only`（只双评分不重写，未通过标 failed；验证了 10 题样本：27.5s、3/10 过）；
+  `_item_context` 新增注入 `options`（选择题评审可见选项）。
+* 用户选择方案：先检查现有 479 题，双评分 + <9 重写一轮（`--review-trusted --concurrency 10 --max-rounds 2`）。
+  按 55 题/块（9 块）顺序跑完，总耗时约 27 分钟；结果：
+  - **372 通过**（44 道原样通过、328 道经重写后通过）；**107 未通过/报错移出题单**。
+  - 岗位剩余题单：AI 应用 77、智能体 73、前端 81、后端 85、算法 77（数据岗各 10 未动）。
+  - 重写通过题改 `origin=ai-draft`、`review_method=dual-score-agent`；原样通过题保留 `open-source`
+    并记 `verified_at/verified_scores`；失败题汇总进 `failed-review-queue.json/.md`（累计 125 题）。
+  - 结果文件：`study-review-agent/outbox/source-verify-chunk01..09.reviewed.json`；应用脚本：
+    `tools/apply_source_verification.py`。
+* `test_study_pack.py`（6 项）、`test_routes.py`（65 项）、`test_review_agent.py`（9 项）通过。
+* 剩余未入库的开源答案题约 1204 道（AI 544 / 前端 356 / 智能体 212 / 后端 67 / 算法 25），
+  是否继续按同一双评分+重写流程导入待用户决定；未提交 git。
+
+### 11.101 剩余 1202 道开源答案全部检验入库 + 20 并发验证（2026-12-19）
+
+* 用户要求继续导入剩余有答案题目，并试用 20 并发；先用 50 题测试 `--concurrency 20`：2m00s、无 429/错误，
+  100 题耗时 3m07s~4m15s（相对 10 并发约提速 1.6 倍），确认 20 并发可用。
+* `inbox/source-fresh-chunk01..13.json`（50 + 12×100 + 52 = 1202 题）→ `outbox/source-fresh-chunk*.reviewed.json`，
+  全部 `--review-trusted --concurrency 20 --max-rounds 2`。13 块总耗时约 43 分钟。
+* 结果：**877 通过、325 未通过/报错**（无 API 限流；仅 2 例 writer 重写格式错误）。
+  通过项用 `tools/apply_fresh_verification.py` 并入岗位题单：首轮未重写保留原始答案（保留代码换行）标
+  `open-source-import`；重写通过标 `ai-draft/dual-score-agent`；未通过入 failed-review-queue。
+* 当前 5 个有源岗位题单（全部经复核 Agent 检验）：**AI 应用 435、智能体 248、前端 363、后端 126、算法 98**
+  （共 1270 题）。数据岗 3×10 不变；另有 43 道纯链接/依赖图片/内容过短的开源候选被排除。
+* `failed-review-queue` 现有 447 题待统一复盘（其中含本轮 325 + 上一轮 107 + 其它 15）。
+* 云端全量 492 项测试通过；读 `/api/study/packs` 正常；Flask 仍在 5000 运行；本轮未提交 git。
+
+### 11.102 全岗位批量写答案节点 1~2（2026-12-19）
+
+* 新增 `tools/make_node_batch.py`（按岗位轮询取未处理题、写 inbox 批次并按 50 题拆块；排除 packs/inbox/failed queue；
+  算法岗默认跳过 BAT 选择题）。
+* node-01（200 题，concurrency 20，4×50 题）→ 158 通过 / 42 失败。
+* node-02（200 题：AI 应用剩余 10 + 算法剩余 99（含 30 道带 options 的 BAT 选择题）+ 后端/数据/ML 91）→
+  164 通过 / 36 失败。AI 应用开发 9/10、算法 86/99 通过。
+* **全部完成的岗位**：智能体开发 315/315、算法工程师 253/253、AI 应用开发 748/748。
+  题单：AI 应用 469、智能体 251、算法 211、后端 164、数据科学家 41、数据分析师 49、机器学习 49、前端 388。
+* 剩余：后端 260、数据科学家 426、数据分析师 512、机器学习 512、前端 5635（本轮暂未动前端）。
+* failed-review-queue 累计 525 题；`test_study_pack.py` 6 项通过；未提交 git。
+
+### 11.103 失败题复查 + 余额不足中断（2026-12-19）
+
+* 用户要求复查 failed-review-queue（706 题）并汇报题目较少岗位的题数。
+* 用 `retry-failed-chunk01..09`（80 题/块，最后 66）`--review-trusted --concurrency 20 --max-rounds 2` 复查：
+  - chunk01-07 完成；chunk08 运行中途 MIMO 返回 402 `Insufficient account balance`（55 个 writer/评分 error + 3 个失败含余额原因）；
+    chunk09 未执行。chunk01-07 + chunk08 有效结果：318 通过、264 复审仍未过；58 题因余额错误、66 题未跑（共 388 仍在 failed queue）。
+  - 通过题用 `tools/apply_retry_verification.py` 并回题单；当前题单：AI 应用 565（+基础30）、智能体 273、后端 341、前端 457、算法 211、数据分析师 188、数据科学家 184、机器学习 140。
+  - 失败队列：388（AI 118、智能体 42、算法 41、ML 74、DS 35、DA 26、后端 27、前端 25）。
+* 未处理题库剩余：后端 109、DS 276、ML 362、DA 362、前端 5635。
+* 需要给 MIMO 账号充值后才能继续剩余失败复查和后续节点；`test_study_pack.py` 6 项通过。
+
+### 11.104 模型切换后继续：失败复查 + 后端/数据/机器学习全部完成（2026-12-20）
+
+* 接入 Anthropic 兼容接口：新增 `cloud/llm_compat.py`（把 OpenAI 形状适配到 Anthropic
+  `/v1/messages`），并在请求里加 `thinking: {"type":"disabled"}`——发现 deepseek-flash
+  默认思考会吃掉 max_tokens 导致评分 JSON 截断，关闭后单次调用约 0.75s。
+* 失败队列复查（原 388 题，DeepSeek 并发 20）：retry2 + retry3 共通过 277 题并回填题单，
+  剩余 111 题仍失败留在队列。
+* 继续 node-06~node-11（共 1109 题：后端/数据科学家/数据分析师/机器学习）：
+  通过 692 题、失败 417 题；**后端、数据科学家、数据分析师、机器学习全部完成首轮**（剩余 0）。
+* 当前题单：AI 应用 627（+基础30）、智能体 299、算法 245、后端 460、数据科学家 385、
+  数据分析师 416、机器学习 419、前端 477。失败队列累计 528 题；前端剩余 5629 未处理。
+* 测试 492 + 9 项通过；Flask 已重启（127.0.0.1:5000，health 200）。
+
+### 11.105 基础 30 题并入 AI 应用主题单 + 学习成长面板（2026-12-20）
+
+* 将 `study/packs/ai-app-basic-30.json` 30 题合并进 `ai-app-verified`（无重复，627→657 题），删除基础题单；
+  服务端已有 `ai-app-basic-30` 进度自动合并到 `ai-app-verified`。`/study` 现在 8 个岗位题单（每岗位 200+ 题）。
+* `/study` 左侧由题号网格改为学习成长面板：
+  - 已练习题数（有自测评分）、平均分；
+  - 分数变化：按答题先后每 3 / 6 / 10 题一组的均分、较上一组变化、迷你折线；
+  - 练习分布：内联 SVG 饼图（深度掌握 8+ / 了解但掌握不深 6-7 / 过渡 5 / 不了解 <5 / 未练习）；
+  - 复盘关键词：按评分低→高排列，<5 红、5 过渡渐变红→黄、6-7 黄、8+ 绿，点击跳转题目。
+* 进度存储新增 `score`、`score_at` 字段（`study_store._clean_items` 允许“只有评分没有掌握度状态”的条目，
+  并在登录同步/本地合并时保留）；`submitScore` 评分后写入进度并刷新成长面板。
+* 测试更新：`test_study_pack.py`、`test_routes.py`、全量云端 492 项通过；Flask 已重启 200。
+

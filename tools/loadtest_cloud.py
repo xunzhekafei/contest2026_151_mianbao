@@ -37,6 +37,7 @@ sys.path.insert(0, CLOUD)
 
 # 进程内跑 Flask 需要导入期就存在的 key（同 test_routes.py 的处理）
 os.environ.setdefault("MIMO_API_KEY", "loadtest-dummy-key-never-used")
+os.environ.setdefault("DEEPSEEK_API_KEY", "loadtest-dummy-key-never-used")
 
 import app as cloud_app  # noqa: E402
 

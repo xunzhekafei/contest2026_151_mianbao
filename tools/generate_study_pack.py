@@ -2,7 +2,8 @@
 """给固定题目学习包补「参考答案 + 要点 + 易错点 + 追问」。
 
 用法（从仓库根目录）：
-    MIMO_API_KEY=... cloud/.venv/Scripts/python.exe tools/generate_study_pack.py study/packs/ai-app-basic-30.json
+    cloud/.venv/Scripts/python.exe tools/generate_study_pack.py study/packs/ai-app-basic-30.json
+    （密钥读仓库根目录 .env 的 DEEPSEEK_API_KEY）
 
 只补 answer 为空的题目；已有答案的不覆盖。生成结果写回原文件，origin=ai-draft、
 reviewed=false，待人工审校后再改 reviewed=true。
@@ -13,15 +14,20 @@ import os
 import re
 import sys
 import time
+from pathlib import Path
 
 try:
-    from openai import OpenAI
+    from llm_compat import AnthropicCompatClient as OpenAI
 except Exception as exc:  # pragma: no cover
-    raise SystemExit("需要 cloud/.venv 里的 openai 包：" + str(exc))
+    raise SystemExit("需要 cloud/.venv 里的 requests 包：" + str(exc))
 
-BASE_URL = "https://api.xiaomimimo.com/v1"
-MODEL = os.environ.get("LLM_MODEL", "mimo-v2.6-flash")
-THINKING_DISABLED = {"thinking": {"type": "disabled"}}
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "cloud"))
+from model_config import text_config  # noqa: E402
+
+_TEXT_CFG = text_config()
+BASE_URL = _TEXT_CFG["base_url"]
+MODEL = _TEXT_CFG["model"]
 BATCH = 3
 
 SYSTEM = """你是 AI 应用开发方向的技术面试辅导老师。请根据给定的题目，写一份适合「口述自测 / 知识复习」的参考答案。
@@ -66,7 +72,6 @@ def generate_batch(client, items):
                   {"role": "user", "content": user}],
         temperature=0.35,
         max_tokens=2600,
-        extra_body=THINKING_DISABLED,
     )
     text = resp.choices[0].message.content or ""
     return parse_array(text) or []
@@ -96,9 +101,9 @@ def main():
     parser.add_argument("--force", action="store_true", help="覆盖已有答案")
     args = parser.parse_args()
 
-    key = os.environ.get("MIMO_API_KEY", "").strip()
+    key = text_config()["api_key"]
     if not key:
-        raise SystemExit("缺少 MIMO_API_KEY")
+        raise SystemExit("缺少 DEEPSEEK_API_KEY（请在仓库根目录 .env 填写）")
     with open(args.pack, encoding="utf-8") as fh:
         pack = json.load(fh)
 

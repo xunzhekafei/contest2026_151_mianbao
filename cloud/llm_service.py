@@ -1,11 +1,14 @@
 """
-AI模拟面试官 — LLM 服务（小米 MIMO API）
+AI模拟面试官 — 文本 LLM 服务（DeepSeek API）
 负责：A同学（统一接口）
+
+2026-12-19 拆分：语音相关（ASR/TTS）继续走 MIMO；所有文本大模型（面试官、评分、
+学习自测、复核 Agent 等）改用 DeepSeek。密钥从仓库根目录 .env / 环境变量读取。
 """
 import os
 import json
 import logging
-from openai import OpenAI
+from llm_compat import AnthropicCompatClient as OpenAI
 
 from finish_guard import match_reason
 from question_bank import build_reference_block
@@ -19,14 +22,16 @@ import score_guard
 
 logger = logging.getLogger(__name__)
 
-# 小米 MIMO API 配置（与 ASR/TTS 统一）
-MIMO_API_KEY = os.environ.get("MIMO_API_KEY", "")
-MIMO_BASE_URL = "https://api.xiaomimimo.com/v1"
-# 2026-11-01：MIMO 下线了 `mimo-v2.5` 这个**对话**模型（只剩 ASR/TTS 变体），
-# 继续用会 400 Unsupported model → 每轮都返回兜底文案"生成问题失败"。
-# 现网可用对话模型：mimo-v2.6-flash / mimo-v2.6-pro / mimo-v2.6-pro-ultraspeed。
-# 默认用 flash（追问/报告够用、延迟低）；可用 LLM_MODEL 环境变量覆盖。
-LLM_MODEL = os.environ.get("LLM_MODEL", "mimo-v2.6-flash")
+# 文本 LLM 配置：DeepSeek（语音 ASR/TTS 仍在 asr_service / tts_service 使用 MIMO）
+from model_config import text_config
+
+_TEXT_CFG = text_config()
+DEEPSEEK_API_KEY = _TEXT_CFG["api_key"]
+DEEPSEEK_BASE_URL = _TEXT_CFG["base_url"]
+LLM_MODEL = _TEXT_CFG["model"]
+
+# 学习自测评分补偿（2026-12-20）：人类作答下评分偏严，统一 +1（上限 10）。
+STUDY_SCORE_BONUS = 1
 
 # 加载 Skills Prompt 模板
 SKILLS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills")
@@ -42,20 +47,6 @@ HISTORY_FINISH_THRESHOLD = 20
 # pressure 键由单测对账（test_interview_stage），避免两处名单漂移。
 PRESSURE_LEVELS = ("温和", "标准", "压力")
 DEFAULT_PRESSURE = "标准"
-
-# ⚠️ 这些 MIMO 对话模型是**推理模型**（v2.5/v2.6 都一样）：先产出思考
-# （reasoning_content），且 reasoning_tokens
-# 与正文**共用** max_tokens 预算。实测思考会吃掉 300~800 token，而各 skill 的
-# max_tokens 是按"输出额度"配的（600/800），于是历史越长思考越久、正文余量越小：
-#   - 第 10 轮（消息数 21）next_question：reasoning 峰值 801 撞满 800 → 正文 0 token
-#   - 上板排练实测：报告轮正文被挤空，用户听到兜底文案"生成报告失败"（6 字）
-# 关掉思考后 reasoning_tokens=0，全部预算给正文：实测输出质量无可见下降（追问依旧
-# 自然、报告结构完整），且报告轮从 16 秒降到几秒。这是端云链路上**每一轮**都会走的
-# 咽喉点，所以集中改在这里。若将来换模型，需重新验证该参数是否被支持。
-# 2026-11-01 已在 mimo-v2.6-flash 上复测：该参数有效，reasoning_content 为空，
-# 简单请求约 0.9 秒返回。
-THINKING_DISABLED = {"thinking": {"type": "disabled"}}
-
 
 def load_skill(skill_name: str) -> dict:
     """
@@ -81,7 +72,7 @@ def load_skill(skill_name: str) -> dict:
 def call_llm(system_prompt: str, messages: list, temperature: float = 0.7,
              max_tokens: int = 500, stream_cb=None) -> str:
     """
-    调用小米 MIMO LLM API
+    调用 DeepSeek 文本 LLM API
 
     Args:
         system_prompt: 系统提示词
@@ -97,8 +88,8 @@ def call_llm(system_prompt: str, messages: list, temperature: float = 0.7,
     """
     try:
         client = OpenAI(
-            api_key=MIMO_API_KEY,
-            base_url=MIMO_BASE_URL,
+            api_key=DEEPSEEK_API_KEY,
+            base_url=DEEPSEEK_BASE_URL,
             timeout=90.0,      # 2026-11-06: 上游卡住会把会话并发闸锁死 —— 必须有上限
             max_retries=1           # 只重试一次，最坏 2×timeout 内一定返回
         )
@@ -115,8 +106,7 @@ def call_llm(system_prompt: str, messages: list, temperature: float = 0.7,
                 model=LLM_MODEL,
                 messages=full_messages,
                 temperature=temperature,
-                max_tokens=max_tokens,
-                extra_body=THINKING_DISABLED
+                max_tokens=max_tokens
             )
             result = completion.choices[0].message.content
         else:
@@ -125,7 +115,6 @@ def call_llm(system_prompt: str, messages: list, temperature: float = 0.7,
                 messages=full_messages,
                 temperature=temperature,
                 max_tokens=max_tokens,
-                extra_body=THINKING_DISABLED,
                 stream=True
             )
             parts = []
@@ -894,7 +883,10 @@ def score_study_answer(question: str, answer: str, reference_answer: str,
             return {}
     if not isinstance(value, (int, float)):
         return {}
-    score = int(max(1, min(10, round(value))))
+    # 2026-12-20：当前评分标准对人类作答偏严（要点覆盖要求过高），统一 +1 补偿；
+    # 模型原始分先夹到 1~10，再 +1 并封顶 10。
+    raw_score = int(max(1, min(10, round(value))))
+    score = min(10, raw_score + STUDY_SCORE_BONUS)
     comment = " ".join(str(parsed.get("comment") or "").split())[:120]
     if not comment:
         comment = "对照参考要点再完善一下。"
@@ -1118,7 +1110,7 @@ def extract_note(role: str, question: str, answer: str) -> dict:
 if __name__ == "__main__":
     print("LLM 服务模块已加载")
     # 只报有没有，不报 key 内容 —— 连前缀也不打（终端输出会进日志、录屏、截图）
-    print("API Key: 已配置" if MIMO_API_KEY else "API Key: 未配置")
+    print("DeepSeek API Key: 已配置" if DEEPSEEK_API_KEY else "DeepSeek API Key: 未配置")
     print(f"Skills 目录: {SKILLS_DIR}")
 
     # 测试 start_interview

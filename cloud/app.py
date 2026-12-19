@@ -13,6 +13,7 @@ import time
 import collections
 import html as html_mod
 import logging
+import model_config
 from llm_service import (DEFAULT_PRESSURE, PRESSURE_LEVELS, extract_note,
                          llm_interview, review_one, score_interview,
                          score_study_answer)
@@ -208,35 +209,29 @@ def _start_review_stream(session_id):
     thread.start()
     return thread
 
-# ---- 启动时校验 MIMO_API_KEY：空 key 直接拒绝启动 ----
-# 为什么要在**启动时**拦：asr/llm/tts 三个 service 都是在模块顶层 `os.environ.get("MIMO_API_KEY", "")`，
-# 进程一起来就绑定死了 —— 之后再也补不上，运行期没有任何补救机会。
-# 而空 key 的症状是最难查的那一种：**HTTP 200，但 tts_audio 是空串**，端侧只会报
-# 「云端多半缺 API key」，看起来像网络问题。演示时录到一半才发现没声音，代价太大。
-# 宁可现在就退出。（提示词只能劝、拦不住的要在代码里拦 —— 同上。）
-_KEY = os.environ.get("MIMO_API_KEY", "")
-if not _KEY:
+# ---- 启动时校验模型密钥：空 key 直接拒绝启动 ----
+# 语音（ASR/TTS）走 MIMO_API_KEY；文本 LLM（面试官/评分/学习/复核）走 DEEPSEEK_API_KEY。
+# 两个都在仓库根目录 .env（已被 .gitignore 忽略）或环境变量里配置。
+# 空 key 的症状很难查（例如 TTS 仍 HTTP 200 但 tts_audio 为空），宁可启动时就退出。
+_VOICE_KEY = os.environ.get("MIMO_API_KEY", "").strip()
+_TEXT_KEY = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+_missing = []
+if not _VOICE_KEY:
+    _missing.append("MIMO_API_KEY（语音 ASR/TTS）")
+if not _TEXT_KEY:
+    _missing.append("DEEPSEEK_API_KEY（文本 LLM）")
+if _missing:
     logger.error("=" * 74)
-    logger.error("⛔ MIMO_API_KEY 未设置或为空串，拒绝启动。")
-    logger.error("   空 key 不走报错路径：接口仍返回 HTTP 200，只是 tts_audio 为空 ——")
-    logger.error("   录到一半才会发现板子没声音，所以在这里停下来。")
-    logger.error("")
-    logger.error("   key 只放环境变量，别写进代码、别提交。任选一种设法：")
-    logger.error("")
-    logger.error("   Windows (PowerShell) — 推荐从「仓库外」的文件读，key 不进命令行历史：")
-    logger.error(r'     Set-Content "$HOME\.mimo_key" "你的key" -NoNewline        # 一次性')
-    logger.error(r'     $env:MIMO_API_KEY = (Get-Content "$HOME\.mimo_key" -Raw).Trim()')
-    logger.error("")
-    logger.error("   Linux / macOS：")
-    logger.error('     export MIMO_API_KEY="$(cat ~/.mimo_key)"')
-    logger.error("")
-    logger.error("   ⚠️ 那个 key 文件必须放在「仓库外」（如 ~/.mimo_key）——")
-    logger.error("      放仓库里，迟早会被一次 git add -A 带进历史，之后只能靠轮换收场。")
-    logger.error("   启动成功后会打印「[密钥] MIMO_API_KEY 已加载（长度 N）」：")
-    logger.error("      核对那个长度对不对即可，不要把 key 本身打印出来。")
+    logger.error("⛔ 缺少模型密钥：%s，拒绝启动。" % "、".join(_missing))
+    logger.error("   请在仓库根目录 .env 中填写（该文件不入库，也不要提交到 git）：")
+    logger.error(r"     D:\面包包\contest2026_151_mianbao\.env")
+    logger.error("     MIMO_API_KEY=...          # 语音 ASR/TTS")
+    logger.error("     DEEPSEEK_API_KEY=...      # 其他文本模型")
+    logger.error("   填好后重新启动 Flask 即可；密钥不会被打进日志。")
     logger.error("=" * 74)
     raise SystemExit(1)
-logger.info("[密钥] MIMO_API_KEY 已加载（长度 %d）" % len(_KEY))
+logger.info("[密钥] MIMO_API_KEY 已加载（长度 %d）；DEEPSEEK_API_KEY 已加载（长度 %d）"
+            % (len(_VOICE_KEY), len(_TEXT_KEY)))
 
 # ---- 启动时预热题库（见 cloud/question_bank.py）----
 # Flask dev server 默认多线程，第一次请求进来再加载会有并发竞争；预热一次之后就只读缓存。

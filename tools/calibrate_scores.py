@@ -19,7 +19,7 @@
        python tools/calibrate_scores.py \
            --repeat <session_id> --n 3 --sessions cloud/data/sessions
 
-   需要 MIMO_API_KEY（同云端服务），单次评分约十几秒，N=3 大约一分钟。
+   需要 DEEPSEEK_API_KEY（仓库根目录 .env；文本评分走 DeepSeek），单次评分约十几秒，N=3 大约一分钟。
 
 判读口径（写死在报告里）：
 * 均值过高（>80）且标准差小 → 评分偏松、拉不开；
@@ -96,7 +96,7 @@ def stability(args):
         runs.append({"total": score.get("total"), "dims": dims})
 
     if not runs:
-        print("没有一次成功，检查 MIMO_API_KEY 与网络")
+        print("没有一次成功，检查 .env 里的 DEEPSEEK_API_KEY 与网络")
         return 2
 
     print("\n## 稳定性（同一场重复 %d 次）\n" % len(runs))

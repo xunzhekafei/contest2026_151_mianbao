@@ -20,8 +20,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-# app.py 在**导入期**就校验 MIMO_API_KEY，空则 SystemExit —— 塞个假的（它只判非空）。
+# app.py 在**导入期**就校验 MIMO_API_KEY / DEEPSEEK_API_KEY，空则 SystemExit —— 塞假的（只判非空）。
 os.environ.setdefault("MIMO_API_KEY", "dummy-for-tests-never-used")
+os.environ.setdefault("DEEPSEEK_API_KEY", "dummy-for-tests-never-used")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -654,8 +655,9 @@ class TestStudyAnswerScore(unittest.TestCase):
         return result, patched
 
     def test_happy_path_and_prompt_contains_reference(self):
+        # 2026-12-20 起模型分统一 +1（上限 10）
         out, patched = self.call('{"score": 8, "comment": "覆盖了要点，但没说引用来源。"}')
-        self.assertEqual(out, {"score": 8, "comment": "覆盖了要点，但没说引用来源。"})
+        self.assertEqual(out, {"score": 9, "comment": "覆盖了要点，但没说引用来源。"})
         user = patched.call_args.kwargs["messages"][0]["content"]
         self.assertIn("什么是 RAG？", user)
         self.assertIn("RAG 是检索增强生成", user)
@@ -666,7 +668,9 @@ class TestStudyAnswerScore(unittest.TestCase):
         out, _ = self.call('{"score": "12分", "comment": "很好"}')
         self.assertEqual(out["score"], 10)
         out, _ = self.call('{"score": 0, "comment": "没答"}')
-        self.assertEqual(out["score"], 1)
+        self.assertEqual(out["score"], 2)  # 1 夹底后 +1
+        out, _ = self.call('{"score": 9, "comment": "很好"}')
+        self.assertEqual(out["score"], 10)  # 9 +1 封顶 10
         out, _ = self.call('{"score": true, "comment": "x"}')
         self.assertEqual(out, {})
         out, _ = self.call('{"score": "优秀", "comment": "x"}')
@@ -677,7 +681,7 @@ class TestStudyAnswerScore(unittest.TestCase):
             with self.subTest(reply=reply):
                 out, _ = self.call(reply)
                 if reply == '{"score": 8}':
-                    self.assertEqual(out["score"], 8)
+                    self.assertEqual(out["score"], 9)
                     self.assertTrue(out["comment"])
                 else:
                     self.assertEqual(out, {})

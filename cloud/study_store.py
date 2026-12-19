@@ -110,19 +110,37 @@ def _clean_items(raw, allowed_ids):
             continue
         status = value.get("status")
         if status not in _STATUSES:
+            status = None
+        # 自测评分（1~10）与评分时间；没有掌握度状态但有评分也要保存（学习成长统计用）
+        score = None
+        raw_score = value.get("score")
+        if raw_score is not None and not isinstance(raw_score, bool):
+            try:
+                numeric = float(raw_score)
+                if 0 <= numeric <= 10:
+                    score = int(round(numeric)) if abs(numeric - round(numeric)) < 1e-6 else round(numeric, 1)
+            except (TypeError, ValueError):
+                score = None
+        if status is None and score is None:
             continue
         try:
             updated = float(value.get("updated_at") or 0)
             next_review = float(value.get("next_review") or 0)
             count = max(0, int(value.get("review_count") or 0))
+            score_at = float(value.get("score_at") or 0)
         except (TypeError, ValueError):
-            updated, next_review, count = 0, 0, 0
-        items[qid] = {
-            "status": status,
+            updated, next_review, count, score_at = 0, 0, 0, 0
+        item = {
             "updated_at": updated,
             "next_review": next_review,
             "review_count": count,
         }
+        if status is not None:
+            item["status"] = status
+        if score is not None:
+            item["score"] = score
+            item["score_at"] = score_at
+        items[qid] = item
     return items
 
 
